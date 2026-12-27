@@ -65,6 +65,14 @@
   let currentUser = null;
   let authMode = 'signin';
   let liveStatuses = new Map();
+  let liveAds = new Map();
+  const tileImages = new Map();
+  const adProfileModal = document.getElementById('adProfileModal');
+  const adProfileClose = document.getElementById('adProfileClose');
+  const adProfileImage = document.getElementById('adProfileImage');
+  const adProfileTitle = document.getElementById('adProfileTitle');
+  const adProfileSpace = document.getElementById('adProfileSpace');
+  const adProfileLink = document.getElementById('adProfileLink');
   let checkoutEnabled = false;
 
   function formatSpaceId(index) {
@@ -98,6 +106,59 @@
     }
   }
 
+  function getSafeAdImageUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    try {
+      const url = new URL(value, SUPABASE_URL);
+      return url.protocol === 'https:' && url.origin === new URL(SUPABASE_URL).origin ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function loadTileImage(number, url) {
+    const safeUrl = getSafeAdImageUrl(url);
+    if (!safeUrl || tileImages.has(number)) return;
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    tileImages.set(number, { state: 'loading', image });
+    image.onload = () => {
+      tileImages.set(number, { state: 'ready', image });
+      drawWall();
+    };
+    image.onerror = () => tileImages.set(number, { state: 'failed', image: null });
+    image.src = safeUrl;
+  }
+
+  function openAdProfile(number) {
+    const ad = liveAds.get(number) || {};
+    adProfileTitle.textContent = ad.ad_title || 'PIXORA advertiser';
+    adProfileSpace.textContent = formatSpaceId(number - 1);
+    const safeImage = getSafeAdImageUrl(ad.ad_image_url);
+    if (safeImage) {
+      adProfileImage.src = safeImage;
+      adProfileImage.hidden = false;
+    } else {
+      adProfileImage.removeAttribute('src');
+      adProfileImage.hidden = true;
+    }
+    const destination = typeof ad.destination_url === 'string' && /^https?:\\/\\//i.test(ad.destination_url)
+      ? ad.destination_url : '';
+    if (destination) {
+      adProfileLink.href = destination;
+      adProfileLink.hidden = false;
+    } else {
+      adProfileLink.removeAttribute('href');
+      adProfileLink.hidden = true;
+    }
+    adProfileModal.hidden = false;
+    adProfileClose.focus();
+  }
+
+  function closeAdProfile() {
+    adProfileModal.hidden = true;
+  }
+
   function drawWall() {
     if (!context) {
       canvas.hidden = true;
@@ -116,14 +177,22 @@
         tileStatus = 'sold';
       }
 
+      const x = (index % SAMPLE_SIZE) * cellSize;
+      const y = Math.floor(index / SAMPLE_SIZE) * cellSize;
+      const ad = liveAds.get(number);
+      const cachedImage = tileImages.get(number);
       if (number === 1) context.fillStyle = '#19d3a2';
       else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
       else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
       else context.fillStyle = '#29354d';
-
-      const x = (index % SAMPLE_SIZE) * cellSize;
-      const y = Math.floor(index / SAMPLE_SIZE) * cellSize;
       context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+      if (number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url) {
+        if (cachedImage && cachedImage.state === 'ready') {
+          context.drawImage(cachedImage.image, x + 1, y + 1, cellSize - 2, cellSize - 2);
+        } else if (!cachedImage) {
+          loadTileImage(number, ad.ad_image_url);
+        }
+      }
       if (number === 1) {
         context.fillStyle = '#ffffff';
         context.fillRect(x + 4, y + 4, 2, 2);
@@ -176,7 +245,7 @@
       if (!tileStatus && supabaseClient) {
         const { data, error } = await supabaseClient
           .from('spaces')
-          .select('status')
+          .select('status,ad_title,ad_image_url,destination_url')
           .eq('space_number', number)
           .maybeSingle();
         if (error) {
@@ -184,14 +253,19 @@
           return false;
         }
         tileStatus = data ? data.status : null;
+        if (data) liveAds.set(number, data);
       }
 
       if (!tileStatus) {
         showToast('That space number was not found.');
         return false;
       }
+      if (tileStatus === 'sold') {
+        openAdProfile(number);
+        return false;
+      }
       if (tileStatus !== 'available') {
-        const detail = tileStatus === 'sold' ? 'already belongs to an owner' : 'temporarily reserved';
+        const detail = 'temporarily reserved';
         announce(formatSpaceId(index) + ' is ' + detail + '. Choose another space.');
         showToast('That space is ' + tileStatus + '. Choose another.');
         drawWall();
@@ -224,6 +298,10 @@
     const index = row * SAMPLE_SIZE + column;
     if (index === 0) {
       openFoundingProfile();
+      return;
+    }
+    if (liveMode && liveStatuses.get(index + 1) === 'sold') {
+      openAdProfile(index + 1);
       return;
     }
     void selectSpace(index + 1);
@@ -442,7 +520,7 @@
       const start = page * pageSize;
       const { data, error } = await supabaseClient
         .from('spaces')
-        .select('space_number,status')
+        .select('space_number,status,ad_title,ad_image_url,destination_url')
         .order('space_number', { ascending: true })
         .range(start, start + pageSize - 1);
       if (error) throw error;
@@ -450,8 +528,12 @@
     }));
 
     liveStatuses = new Map();
+    liveAds = new Map();
     for (const page of results) {
-      for (const space of page) liveStatuses.set(space.space_number, space.status);
+      for (const space of page) {
+        liveStatuses.set(space.space_number, space.status);
+        if (space.status === 'sold') liveAds.set(space.space_number, space);
+      }
     }
     if (liveStatuses.size !== TILE_COUNT) {
       throw new Error('The live wall returned an incomplete inventory page.');
@@ -556,6 +638,10 @@
   });
 
   foundingClose.addEventListener('click', closeFoundingProfile);
+  adProfileClose.addEventListener('click', closeAdProfile);
+  adProfileModal.addEventListener('click', (event) => {
+    if (event.target === adProfileModal) closeAdProfile();
+  });
   foundingModal.addEventListener('click', (event) => {
     if (event.target === foundingModal) closeFoundingProfile();
   });
@@ -595,6 +681,7 @@
     if (event.key === 'Escape' && !requestModal.hidden) closeRequestDialog();
     if (event.key === 'Escape' && !authModal.hidden) closeAuthDialog();
     if (event.key === 'Escape' && !foundingModal.hidden) closeFoundingProfile();
+    if (event.key === 'Escape' && !adProfileModal.hidden) closeAdProfile();
     trapFocus(event, requestModal, requestDialog);
     trapFocus(event, authModal, authDialog);
     trapFocus(event, foundingModal, foundingDialog);

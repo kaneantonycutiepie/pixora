@@ -2,31 +2,36 @@
 
 **One internet. One million spaces.**
 
-PIXORA is an early static-site prototype for a shared digital advertising canvas. The proposed concept is one million numbered spaces at a one-time price of **$1 per space**, with no recurring rent for the original allocation while PIXORA continues operating.
+PIXORA is a digital advertising wall with one million numbered spaces. The proposed price is a one-time **$1 per space**, with no recurring rent for the original allocation while PIXORA continues operating.
 
-## Included in this prototype
+## Live foundation
 
-- Responsive landing page.
-- Interactive 100 × 100 (10,000-tile) sample grid with pointer, keyboard and number-entry selection.
-- Demo-only request form. It sends and stores no personal information and creates no reservation.
-- Accessible labels, keyboard focus, modal focus management, Escape-to-close and live status announcements.
-- Same-origin external CSS and JavaScript with a restrictive Content Security Policy meta policy.
-- Browser regression and security checks run before GitHub Pages deployment.
+- Public website deployed on GitHub Pages.
+- Supabase project in Mumbai (ap-south-1).
+- One million numbered inventory rows, currently all marked available.
+- Live inventory reads for the first 10,000 grid tiles and individual lookups across all one million numbers.
+- Email/password account creation and sign-in through Supabase Auth.
+- Database reservation and payment records, with owner-only access policies.
+- Payment finalisation is restricted to the Supabase service role.
+- Checkout is deliberately disabled. No reservation, sale or payment can currently be completed.
 
-## Not a live marketplace
+## Still required before launch
 
-The coloured sample tiles are illustrative, not actual inventory or sales. There are currently no customer accounts, real reservations, payments, moderation tools, ownership records or production database. Do not advertise or sell spaces until these systems, legal terms, support and operating procedures are implemented.
+- Configure and verify the production email redirect URL and email delivery settings in Supabase Auth.
+- Connect a payment provider account; implement server-created checkout orders and signed, idempotent webhooks.
+- Deploy and test the payment Edge Functions with secrets stored in Supabase, never in GitHub or browser code.
+- Build the owner dashboard, advert upload/storage, moderation queue and admin controls.
+- Add operational support, refund and dispute processes, privacy documentation and final legal terms.
+- Move to hosting that can set complete HTTP security headers before commercial launch.
+
+The public browser key is a Supabase publishable key; it is intended to be visible in client code. Never put a service-role key, payment secret or webhook secret in this repository.
 
 “Permanent” is the proposed business model: no recurring rent or expiry while PIXORA continues operating. Final customer terms must clearly explain service closure, transfers, content moderation, inactive links and owner rights.
 
 ## Run checks locally
 
-```bash
-python -m pip install -r requirements-dev.txt
-python -m playwright install chromium
-python -m pytest -q
-```
+Install the dependencies in requirements-dev.txt, install Chromium through Playwright, then run pytest -q.
 
-The browser suite includes 100 distinct available-tile selections plus invalid/claimed values, keyboard navigation, canvas edges, modal focus, XSS-style text, URL scheme validation, CSP enforcement and responsive layout checks.
+The browser suite includes 100 distinct offline-preview selections plus invalid/claimed values, keyboard navigation, canvas edges, modal focus, XSS-style text, URL scheme validation, CSP enforcement and responsive layout checks.
 
-See [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md) for the audit scope and production requirements.
+See SECURITY.md and DEPLOYMENT.md for deployment and security notes.

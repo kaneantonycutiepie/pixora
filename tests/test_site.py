@@ -65,6 +65,16 @@ def test_static_security_accessibility_and_files():
     assert "supabaseClient.auth.resend" in js
     assert "authCallbackError" in js
     assert "emailRedirectTo: ONE_WALL_SITE_URL" in js
+    menu_targets = re.findall(r'<a href="#(info-[^"]+)"', html)
+    assert len(menu_targets) == 10
+    assert len(set(menu_targets)) == 10
+    assert all(f'id="{target}"' in html for target in menu_targets)
+    assert 'id="infoMenu"' in html
+    assert 'id="authStatus"' in html and 'id="authIdentity"' in html
+    assert "function updateAuthButton(user)" in js
+    assert "authStatus.hidden = !currentUser" in js
+    assert "Signed in successfully. Welcome to ONE WALL." in js
+    assert "persistSession: true" in js
 
     assert 'id="founding-dedication"' not in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
@@ -219,6 +229,13 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert header_geometry["navWidth"] > 0
         assert not header_geometry["navChildrenOverlap"], header_geometry
         assert header_geometry["navBelowLogo"], header_geometry
+        info_menu = page.locator("#infoMenu")
+        info_menu.locator("summary").click()
+        assert page.locator(".info-menu-panel").is_visible()
+        assert page.locator(".info-menu-panel a").count() == 10
+        page.locator('.info-menu-panel a[href="#info-pricing"]').click()
+        assert not info_menu.evaluate("el => el.open")
+        assert page.locator("#info-pricing").is_visible()
         assert canvas.is_visible() and request.is_visible()
         assert not errors, errors
     finally:

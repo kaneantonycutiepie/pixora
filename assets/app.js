@@ -561,6 +561,7 @@
           selectedLabel.textContent = formatSpaceId(spaceNumber - 1);
           announce('Payment verified. Space ' + spaceNumber + ' is now sold and allocated to your account.');
           drawWall();
+          drawWallMinimap();
           showToast('Payment verified. PIXORA space ' + spaceNumber + ' is allocated to your account.');
         }
       });
@@ -728,6 +729,7 @@
       checkoutNotice.textContent = 'The live grid preview loaded for spaces 1–10,000. Use the number checker to inspect any space from 1 to 1,000,000. The full availability total is temporarily unavailable. Checkout is not open yet; no payment can be made.';
     }
     drawWall();
+    drawWallMinimap();
     announce(hasFullAvailabilityCount
       ? 'Live PIXORA inventory loaded. ' + availableCount.toLocaleString('en-US') + ' spaces are available across the full wall.'
       : 'The live PIXORA grid preview is loaded. You can check any space from 1 to 1,000,000.');

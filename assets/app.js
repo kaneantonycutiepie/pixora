@@ -39,7 +39,6 @@
   const foundingModal = document.getElementById('foundingModal');
   const foundingDialog = foundingModal.querySelector('.dialog');
   const foundingClose = document.getElementById('foundingClose');
-  const foundingTileOpen = document.getElementById('foundingTileOpen');
 
   const toast = document.createElement('p');
   toast.id = 'toast';
@@ -125,6 +124,11 @@
       const x = (index % SAMPLE_SIZE) * cellSize;
       const y = Math.floor(index / SAMPLE_SIZE) * cellSize;
       context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+      if (number === 1) {
+        context.strokeStyle = '#b9fff0';
+        context.lineWidth = 1;
+        context.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+      }
     }
 
     if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) {
@@ -552,7 +556,6 @@
     void selectSpace(Number(value));
   });
 
-  foundingTileOpen.addEventListener('click', openFoundingProfile);
   foundingClose.addEventListener('click', closeFoundingProfile);
   foundingModal.addEventListener('click', (event) => {
     if (event.target === foundingModal) closeFoundingProfile();

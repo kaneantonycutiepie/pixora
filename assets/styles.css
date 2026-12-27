@@ -108,3 +108,9 @@ h2{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.04em;margin:8
 .wall-zoom-controls .button{padding:6px 12px;min-width:38px}
 .wall-zoom-controls span{min-width:44px;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.wall-zoom-controls{justify-content:center}.wall-zoom-controls .button{padding:8px 14px}}
+
+/* Keep the 100x100 canvas inside the mobile grid column instead of letting its 2000px backing store set layout width. */
+.explorer-layout,.wall-panel,.wall-viewport{min-width:0;max-width:100%}
+.wall-panel{overflow:hidden}
+.wall-viewport{width:100%;max-width:100%;aspect-ratio:1/1}
+.wall-canvas{display:block;width:100%!important;max-width:100%;height:100%!important;min-width:0}

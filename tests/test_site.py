@@ -83,11 +83,8 @@ def test_browser_100_selections_and_edge_validation(browser):
         expected_zooms = [2, 4, 8, 16, 32, 64, 100]
         for expected_zoom in expected_zooms:
             page.locator("#wallZoomIn").click()
-            page.wait_for_function(
-                "(expected) => Math.abs(Number(document.getElementById('wallCanvas').dataset.zoom) - expected) < 0.001",
-                arg=expected_zoom,
-                timeout=1500
-            )
+            page.wait_for_timeout(250)
+            assert abs(float(canvas.get_attribute("data-zoom")) - expected_zoom) < 0.001
         assert page.locator("#wallZoomLabel").inner_text() == "10000%"
         assert canvas.evaluate("el => el.dataset.zoom") == "100"
         assert canvas.evaluate("el => getComputedStyle(el).transform") == "none"
@@ -103,7 +100,8 @@ def test_browser_100_selections_and_edge_validation(browser):
           return filled / (el.width * el.height);
         }""")
         page.locator("#wallZoomIn").click()
-        page.wait_for_function("document.getElementById('wallZoomLabel').textContent === '200%'", timeout=1500)
+        page.wait_for_timeout(250)
+        assert page.locator("#wallZoomLabel").inner_text() == "200%"
         zoom_coverage = canvas.evaluate("""el => {
           const ctx = el.getContext('2d');
           const {data} = ctx.getImageData(0, 0, el.width, el.height);

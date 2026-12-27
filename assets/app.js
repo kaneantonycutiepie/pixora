@@ -726,6 +726,12 @@
     if (requestPreviousFocus && typeof requestPreviousFocus.focus === 'function') requestPreviousFocus.focus();
   }
 
+  function updateAuthButton(user) {
+    currentUser = user || null;
+    authButton.textContent = currentUser ? 'Sign out' : 'Sign in';
+    authButton.setAttribute('aria-label', currentUser ? 'Sign out of ONE WALL' : 'Sign in to ONE WALL');
+  }
+
   function openAuthDialog() {
     if (!supabaseClient) {
       showToast('Account service is not available. Please refresh and try again.');

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kaneantonycutiepie.github.io/pixora/sitemap.xml

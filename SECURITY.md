@@ -4,27 +4,50 @@ Review date: 2026-12-28.
 
 ## Current implementation and boundaries
 
-PIXORA now has a Supabase project in Mumbai (ap-south-1) and one million numbered inventory rows. The public website reads live inventory for the first 10,000 tiles and supports individual availability lookups across the full range. Email/password account creation and sign-in are wired to Supabase Auth.
+PIXORA has a Supabase project in Mumbai (ap-south-1) and one million numbered inventory rows. The public website reads live inventory for the first 10,000 tiles and supports individual availability lookups across the full range. Email/password account creation and sign-in are wired to Supabase Auth.
 
-The database contains reservation, payment-order, payment-event and advert-submission tables. Row-level security policies restrict user records, and the payment finalisation routine is service-role-only. The reservation RPC is authenticated-only and now refuses reservations while checkout is disabled.
+The database contains reservation, payment-order, payment-event and advert-submission tables. Row-level security policies restrict user records. Payment finalisation is service-role-only. A reservation hold is transactionally allocated and expires after 15 minutes. The reservation function cleans up stale holds for the account and the selected space. The reservation function refuses to create holds while checkout is disabled.
 
-**Checkout remains disabled.** No payment provider order creation, signed webhook endpoint, live reservation purchase journey, advert upload flow, owner dashboard or moderation dashboard is deployed. Do not advertise spaces as purchasable, accept money or promise ownership yet. Database tables alone do not make a production marketplace.
+Three Edge Functions are deployed:
+- create-payment-order — JWT-protected, validates the user, allocates a temporary reservation, and creates a server-side Razorpay order.
+- verify-payment — JWT-protected, validates the checkout HMAC, retrieves the payment from Razorpay, checks captured status and amount/currency, then finalises allocation.
+- razorpay-webhook — public endpoint with JWT verification disabled, but it verifies the raw-body Razorpay HMAC signature and event ID before processing captured payments.
+
+**Checkout remains disabled.** The functions require Razorpay merchant secrets, and the private database checkout flag remains false. No reservation, sale or payment can currently be completed. Do not advertise spaces as purchasable, accept money or promise ownership yet.
 
 ## Browser and database protections
 
-- Content Security Policy restricts scripts to the same origin and the pinned Supabase JS CDN; API connections are limited to the PIXORA Supabase project.
+- Content Security Policy allows only the PIXORA site, Supabase API and the Razorpay checkout resources required by the payment UI.
 - The browser uses only a Supabase publishable key. No service-role or payment secrets are included in the site.
-- Public inventory reads are limited to space number, status and ad display fields; RLS governs row access.
-- Reservation and account data are not publicly readable.
-- Reservations are blocked unless the server-side checkout flag is enabled.
-- Payment confirmation is exposed only to the service role and must only be called after provider webhook signature verification.
-- Destination links must be HTTP(S); this browser-side validation is not a substitute for server-side checks.
+- Public inventory reads are limited to space number, status and ad display fields.
+- Reservation and payment records are not publicly readable.
+- Payment order creation and verification require a signed-in user JWT.
+- Payment confirmation is exposed only through service-role functions after provider verification.
+- Webhook handling uses the original request body for HMAC verification and idempotent provider event IDs.
+- Captured amount and currency are compared with the order record before the ownership finalisation routine is called.
+- Destination links must be HTTP(S); server-side URL validation remains mandatory.
+
+## Owner configuration required
+
+Configure Supabase Authentication URL Configuration:
+- Site URL: https://kaneantonycutiepie.github.io/pixora/
+- Allowed Redirect URL: https://kaneantonycutiepie.github.io/pixora/
+
+Add these secrets in Supabase Dashboard > Edge Functions > Secrets:
+- RAZORPAY_KEY_ID
+- RAZORPAY_KEY_SECRET
+- RAZORPAY_WEBHOOK_SECRET
+
+Configure Razorpay webhook URL:
+https://yjyxsvaaegachmiddtqx.supabase.co/functions/v1/razorpay-webhook
+
+Subscribe to payment.captured. Run all test-mode scenarios before checkout is enabled. Never send secret values over chat or commit them to GitHub.
 
 ## Required before commercial launch
 
-Payment processing needs server-created provider orders, fixed server-side amount/currency checks, raw-body signature verification for webhooks, replay protection, idempotency and a reconciled payment-to-space ownership ledger. Never store card numbers or CVVs.
+Razorpay onboarding and eligibility must be confirmed. For international payments from India, activation is subject to merchant type, KYC and provider approval. Payment processing needs server-created provider orders, amount/currency checks, raw-body signature verification for webhooks, replay protection, idempotency and a reconciled payment-to-space ownership ledger. Never store card numbers or CVVs.
 
-Configure and test Supabase Auth's site URL, allowed redirect URLs and production email delivery. Build secure owner and moderator roles, account recovery protections, rate limits, audit logs and abuse detection. Uploads need strict type/size limits, safe image processing and access controls. Add moderation, reporting, takedown procedures, refunds/disputes, owner support, privacy notices, data minimisation, retention rules, backups and incident response.
+Build secure owner and moderator roles, account recovery protections, rate limits, audit logs and abuse detection. Uploads need strict type/size limits, safe image processing and access controls. Add moderation, reporting, takedown procedures, refunds/disputes, owner support, privacy notices, data minimisation, retention rules, backups and incident response.
 
 The current account interface is an initial email/password flow, not a complete account-management system. The browser grid shows live records for the first 10,000 spaces; number entry queries any of the one million records.
 

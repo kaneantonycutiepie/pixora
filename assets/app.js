@@ -127,17 +127,23 @@
     if (typeof value !== 'string' || !value.trim()) return null;
     try {
       const url = new URL(value, SUPABASE_URL);
-      return url.protocol === 'https:' && url.origin === new URL(SUPABASE_URL).origin ? url.href : null;
+      return url.protocol === 'https:' ? url.href : null;
     } catch {
       return null;
     }
+  }
+
+  function drawContainedImage(image, x, y, size) {
+    const scale = Math.min(size / image.naturalWidth, size / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    context.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height);
   }
 
   function loadTileImage(number, url) {
     const safeUrl = getSafeAdImageUrl(url);
     if (!safeUrl || tileImages.has(number)) return;
     const image = new Image();
-    image.crossOrigin = 'anonymous';
     tileImages.set(number, { state: 'loading', image });
     image.onload = () => {
       tileImages.set(number, { state: 'ready', image });
@@ -237,14 +243,14 @@
       context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
       if (wallZoom >= 1.6 && number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url) {
         if (cachedImage && cachedImage.state === 'ready') {
-          context.drawImage(cachedImage.image, x + 1, y + 1, cellSize - 2, cellSize - 2);
+          drawContainedImage(cachedImage.image, x + 1, y + 1, cellSize - 2);
         } else if (!cachedImage) {
           loadTileImage(number, ad.ad_image_url);
         }
       }
       if (wallZoom >= 1.6 && number === 1 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
-        const logoSize = Math.max(2, cellSize * 0.76);
-        context.drawImage(foundingTileLogo, x + (cellSize - logoSize) / 2, y + (cellSize - logoSize) / 2, logoSize, logoSize);
+        const logoSize = cellSize - 4;
+        drawContainedImage(foundingTileLogo, x + 2, y + 2, logoSize);
       }
     }
 

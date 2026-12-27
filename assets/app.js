@@ -116,7 +116,7 @@
         tileStatus = 'sold';
       }
 
-      if (number === 1) context.fillStyle = '#10a37f';
+      if (number === 1) context.fillStyle = '#19d3a2';
       else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
       else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
       else context.fillStyle = '#29354d';
@@ -125,9 +125,8 @@
       const y = Math.floor(index / SAMPLE_SIZE) * cellSize;
       context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
       if (number === 1) {
-        context.strokeStyle = '#b9fff0';
-        context.lineWidth = 1;
-        context.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+        context.fillStyle = '#ffffff';
+        context.fillRect(x + 4, y + 4, 2, 2);
       }
     }
 

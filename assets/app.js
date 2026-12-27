@@ -193,7 +193,7 @@
   }
 
   function setWallZoom(nextZoom, centerX, centerY) {
-    const next = Math.max(1, Math.min(8, nextZoom));
+    const next = Math.max(1, Math.min(10, nextZoom));
     if (next === wallZoom) return;
     const rect = canvas.getBoundingClientRect();
     const viewportRect = wallViewport.getBoundingClientRect();
@@ -667,8 +667,8 @@
     container.appendChild(fragment);
   }
 
-  wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom + 0.5));
-  wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom - 0.5));
+  wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom + 1));
+  wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom - 1));
   wallZoomReset.addEventListener('click', resetWallCamera);
 
   wallViewport.addEventListener('pointerdown', (event) => {

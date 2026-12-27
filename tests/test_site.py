@@ -87,6 +87,21 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert minimap.evaluate("el => el.width === 200 && el.height === 200")
         page.locator("#wallZoomReset").click()
         assert page.locator("#wallZoomLabel").inner_text() == "100%"
+        edge_geometry = page.evaluate("""() => {
+          const viewport = document.getElementById('wallViewport');
+          const canvas = document.getElementById('wallCanvas');
+          const rect = viewport.getBoundingClientRect();
+          const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+          const points = [[0,0],[canvas.width-1,0],[0,canvas.height-1],[canvas.width-1,canvas.height-1]];
+          const corners = points.map(([x,y]) => {
+            const i = (y * canvas.width + x) * 4;
+            return Array.from(pixels.data.slice(i, i + 3));
+          });
+          return {ratio: rect.width / rect.height, radius: getComputedStyle(viewport).borderRadius, corners};
+        }""")
+        assert abs(edge_geometry["ratio"] - 1) < 0.002
+        assert edge_geometry["radius"] == "0px"
+        assert all(pixel != [8, 13, 25] for pixel in edge_geometry["corners"]), edge_geometry
         assert page.locator("#wallZoomLabel").inner_text() == "100%"
         assert canvas.evaluate("el => getComputedStyle(el).borderRadius") == "0px"
         number = page.locator("#spaceNumber")

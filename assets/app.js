@@ -327,8 +327,22 @@
           tileStatus = 'sold';
         }
 
-        const x = column * cellWidth;
-        const y = row * cellHeight;
+        // Snap every shared tile boundary to a physical canvas pixel. Adjacent
+        // tiles therefore share exactly the same edge with no fractional slivers.
+        const snapX = (value) => Math.round((value * wallZoom + wallPanX) * canvasDpr) / (wallZoom * canvasDpr);
+        const snapY = (value) => Math.round((value * wallZoom + wallPanY) * canvasDpr) / (wallZoom * canvasDpr);
+        const left = snapX(column * cellWidth);
+        const right = snapX((column + 1) * cellWidth);
+        const top = snapY(row * cellHeight);
+        const bottom = snapY((row + 1) * cellHeight);
+        const leftInset = column === 0 ? 0 : gap / 2;
+        const rightInset = column === SAMPLE_SIZE - 1 ? 0 : gap / 2;
+        const topInset = row === 0 ? 0 : gap / 2;
+        const bottomInset = row === SAMPLE_SIZE - 1 ? 0 : gap / 2;
+        const tileX = left + leftInset;
+        const tileY = top + topInset;
+        const tileWidth = Math.max(0, right - left - leftInset - rightInset);
+        const tileHeight = Math.max(0, bottom - top - topInset - bottomInset);
         const ad = liveAds.get(number);
         const cachedImage = tileImages.get(number);
 
@@ -337,18 +351,15 @@
         else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
         else context.fillStyle = '#29354d';
 
-        context.fillRect(
-          x + gap / 2,
-          y + gap / 2,
-          Math.max(0, cellWidth - gap),
-          Math.max(0, cellHeight - gap)
-        );
+        context.fillRect(tileX, tileY, tileWidth, tileHeight);
 
+        const logoInset = Math.min(gap, Math.min(tileWidth, tileHeight) / 4);
+        const logoSize = Math.max(0, Math.min(tileWidth, tileHeight) - logoInset * 2);
         if (number === 1 && visualCellSize >= 14 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
-          drawContainedImage(foundingTileLogo, x + gap, y + gap, Math.min(cellWidth, cellHeight) - gap * 2);
+          drawContainedImage(foundingTileLogo, tileX + logoInset, tileY + logoInset, logoSize);
         } else if (number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url && visualCellSize >= 14) {
           if (cachedImage && cachedImage.state === 'ready') {
-            drawContainedImage(cachedImage.image, x + gap, y + gap, Math.min(cellWidth, cellHeight) - gap * 2);
+            drawContainedImage(cachedImage.image, tileX + logoInset, tileY + logoInset, logoSize);
           } else if (!cachedImage) {
             loadTileImage(number, ad.ad_image_url);
           }

@@ -38,6 +38,9 @@
   const destinationInput = document.getElementById('destinationUrl');
 
   const authButton = document.getElementById('authButton');
+  const authStatus = document.getElementById('authStatus');
+  const authIdentity = document.getElementById('authIdentity');
+  const infoMenu = document.getElementById('infoMenu');
   const authModal = document.getElementById('authModal');
   const authDialog = authModal.querySelector('.dialog');
   const authClose = document.getElementById('authClose');
@@ -730,6 +733,10 @@
     currentUser = user || null;
     authButton.textContent = currentUser ? 'Sign out' : 'Sign in';
     authButton.setAttribute('aria-label', currentUser ? 'Sign out of ONE WALL' : 'Sign in to ONE WALL');
+    authStatus.hidden = !currentUser;
+    authIdentity.textContent = currentUser
+      ? 'Signed in · ' + (currentUser.email || 'ONE WALL account')
+      : '';
   }
 
   function openAuthDialog() {
@@ -846,7 +853,9 @@
         if (data.session) {
           pendingConfirmationEmail = '';
           authResend.hidden = true;
-          authMessage.textContent = 'Your account is ready. You are signed in.';
+          updateAuthButton(data.user || data.session.user);
+          closeAuthDialog();
+          showToast('Your ONE WALL account is ready. You are signed in.');
         } else {
           pendingConfirmationEmail = email;
           authResend.hidden = false;
@@ -867,8 +876,9 @@
         }
         pendingConfirmationEmail = '';
         authResend.hidden = true;
-        authMessage.textContent = 'You are signed in.';
         updateAuthButton(data.user);
+        closeAuthDialog();
+        showToast('Signed in successfully. Welcome to ONE WALL.');
       }
     } catch (error) {
       authMessage.textContent = error && error.message ? error.message : 'Account action failed. Please try again.';
@@ -977,9 +987,8 @@
         const cleanUrl = window.location.pathname + window.location.search;
         window.history.replaceState({}, document.title, cleanUrl);
       } else if (authCallbackType === 'signup' && data && data.session) {
-        setAuthMode('signin');
-        openAuthDialog();
-        authMessage.textContent = 'Email confirmed successfully. Your ONE WALL account is ready.';
+        updateAuthButton(data.session.user);
+        showToast('Email confirmed. You are signed in to ONE WALL.');
         const cleanUrl = window.location.pathname + window.location.search;
         window.history.replaceState({}, document.title, cleanUrl);
       }
@@ -1134,6 +1143,15 @@
     if (event.target === foundingModal) closeFoundingProfile();
   });
 
+  infoMenu.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      infoMenu.open = false;
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (infoMenu.open && !infoMenu.contains(event.target)) infoMenu.open = false;
+  });
+
   requestButton.addEventListener('click', openRequestDialog);
   requestClose.addEventListener('click', closeRequestDialog);
   requestModal.addEventListener('click', (event) => {
@@ -1171,6 +1189,10 @@
     if (event.key === 'Escape' && !authModal.hidden) closeAuthDialog();
     if (event.key === 'Escape' && !foundingModal.hidden) closeFoundingProfile();
     if (event.key === 'Escape' && !adProfileModal.hidden) closeAdProfile();
+    if (event.key === 'Escape' && infoMenu.open) {
+      infoMenu.open = false;
+      infoMenu.querySelector('summary').focus();
+    }
     trapFocus(event, requestModal, requestDialog);
     trapFocus(event, authModal, authDialog);
     trapFocus(event, foundingModal, foundingDialog);

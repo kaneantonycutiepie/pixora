@@ -142,7 +142,7 @@
       adProfileImage.removeAttribute('src');
       adProfileImage.hidden = true;
     }
-    const destination = typeof ad.destination_url === 'string' && /^https?:\\/\\//i.test(ad.destination_url)
+    const destination = typeof ad.destination_url === 'string' && (ad.destination_url.startsWith('https://') || ad.destination_url.startsWith('http://'))
       ? ad.destination_url : '';
     if (destination) {
       adProfileLink.href = destination;
@@ -685,6 +685,7 @@
     trapFocus(event, requestModal, requestDialog);
     trapFocus(event, authModal, authDialog);
     trapFocus(event, foundingModal, foundingDialog);
+    trapFocus(event, adProfileModal, adProfileModal.querySelector('.dialog'));
   });
 
   brandInput.addEventListener('input', () => brandInput.setCustomValidity(''));

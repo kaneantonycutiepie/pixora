@@ -9,6 +9,18 @@
   const PIXORA_SITE_URL = 'https://kaneantonycutiepie.github.io/pixora/';
 
   const canvas = document.getElementById('wallCanvas');
+  const wallViewport = document.getElementById('wallViewport');
+  const wallZoomIn = document.getElementById('wallZoomIn');
+  const wallZoomOut = document.getElementById('wallZoomOut');
+  const wallZoomReset = document.getElementById('wallZoomReset');
+  const wallZoomLabel = document.getElementById('wallZoomLabel');
+  let wallZoom = 1;
+  let wallPanX = 0;
+  let wallPanY = 0;
+  let wallPointers = new Map();
+  let wallPointerStart = null;
+  let wallGestureMoved = false;
+  let suppressWallClick = false;
   const status = document.getElementById('statusMessage');
   const selectedLabel = document.getElementById('spaceId');
   const numberInput = document.getElementById('spaceNumber');
@@ -48,6 +60,8 @@
   toast.hidden = true;
   document.body.appendChild(toast);
 
+  canvas.width = 2000;
+  canvas.height = 2000;
   const context = canvas.getContext('2d', { alpha: false });
   const claimed = new Set();
   for (let i = 0; i < 360; i += 1) {
@@ -162,6 +176,38 @@
     adProfileModal.hidden = true;
   }
 
+  function applyWallCamera() {
+    const maxX = Math.min(0, wallViewport.clientWidth - canvas.clientWidth * wallZoom);
+    const maxY = Math.min(0, wallViewport.clientHeight - canvas.clientHeight * wallZoom);
+    wallPanX = Math.max(maxX, Math.min(0, wallPanX));
+    wallPanY = Math.max(maxY, Math.min(0, wallPanY));
+    canvas.style.transform = 'translate(' + wallPanX + 'px, ' + wallPanY + 'px) scale(' + wallZoom + ')';
+    wallZoomLabel.textContent = Math.round(wallZoom * 100) + '%';
+    drawWall();
+  }
+
+  function setWallZoom(nextZoom, centerX, centerY) {
+    const next = Math.max(1, Math.min(8, nextZoom));
+    if (next === wallZoom) return;
+    const rect = canvas.getBoundingClientRect();
+    const viewportRect = wallViewport.getBoundingClientRect();
+    const cx = centerX === undefined ? viewportRect.left + viewportRect.width / 2 : centerX;
+    const cy = centerY === undefined ? viewportRect.top + viewportRect.height / 2 : centerY;
+    const localX = (cx - rect.left) / wallZoom;
+    const localY = (cy - rect.top) / wallZoom;
+    wallZoom = next;
+    wallPanX = cx - viewportRect.left - localX * wallZoom;
+    wallPanY = cy - viewportRect.top - localY * wallZoom;
+    applyWallCamera();
+  }
+
+  function resetWallCamera() {
+    wallZoom = 1;
+    wallPanX = 0;
+    wallPanY = 0;
+    applyWallCamera();
+  }
+
   function drawWall() {
     if (!context) {
       canvas.hidden = true;
@@ -189,14 +235,14 @@
       else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
       else context.fillStyle = '#29354d';
       context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-      if (number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url) {
+      if (wallZoom >= 1.6 && number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url) {
         if (cachedImage && cachedImage.state === 'ready') {
           context.drawImage(cachedImage.image, x + 1, y + 1, cellSize - 2, cellSize - 2);
         } else if (!cachedImage) {
           loadTileImage(number, ad.ad_image_url);
         }
       }
-      if (number === 1 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
+      if (wallZoom >= 1.6 && number === 1 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
         const logoSize = Math.max(2, cellSize * 0.76);
         context.drawImage(foundingTileLogo, x + (cellSize - logoSize) / 2, y + (cellSize - logoSize) / 2, logoSize, logoSize);
       }
@@ -292,6 +338,7 @@
   function selectFromCanvas(event) {
     const bounds = canvas.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;
+    if (suppressWallClick) { suppressWallClick = false; return; }
     const relativeX = (event.clientX - bounds.left) / bounds.width;
     const relativeY = (event.clientY - bounds.top) / bounds.height;
     if (relativeX < 0 || relativeY < 0 || relativeX > 1 || relativeY > 1) return;
@@ -613,6 +660,66 @@
     for (let i = 0; i < 400; i += 1) fragment.appendChild(document.createElement('i'));
     container.appendChild(fragment);
   }
+
+  wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom + 0.5));
+  wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom - 0.5));
+  wallZoomReset.addEventListener('click', resetWallCamera);
+
+  wallViewport.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    wallViewport.setPointerCapture(event.pointerId);
+    wallPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    wallGestureMoved = false;
+    if (wallPointers.size === 1) {
+      wallPointerStart = { x: event.clientX, y: event.clientY, panX: wallPanX, panY: wallPanY };
+    } else if (wallPointers.size === 2) {
+      const pts = Array.from(wallPointers.values());
+      wallPointerStart = {
+        distance: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        zoom: wallZoom,
+        centerX: (pts[0].x + pts[1].x) / 2,
+        centerY: (pts[0].y + pts[1].y) / 2
+      };
+    }
+  });
+
+  wallViewport.addEventListener('pointermove', (event) => {
+    if (!wallPointers.has(event.pointerId)) return;
+    wallPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (wallPointers.size === 1 && wallPointerStart && wallPointerStart.panX !== undefined) {
+      const dx = event.clientX - wallPointerStart.x;
+      const dy = event.clientY - wallPointerStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 7) wallGestureMoved = true;
+      if (wallGestureMoved && wallZoom > 1) {
+        wallPanX = wallPointerStart.panX + dx;
+        wallPanY = wallPointerStart.panY + dy;
+        applyWallCamera();
+      }
+    } else if (wallPointers.size === 2 && wallPointerStart && wallPointerStart.distance) {
+      const pts = Array.from(wallPointers.values());
+      const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const centerX = (pts[0].x + pts[1].x) / 2;
+      const centerY = (pts[0].y + pts[1].y) / 2;
+      if (Math.abs(distance - wallPointerStart.distance) > 5) wallGestureMoved = true;
+      setWallZoom(wallPointerStart.zoom * distance / wallPointerStart.distance, centerX, centerY);
+    }
+  });
+
+  function finishWallPointer(event) {
+    if (!wallPointers.has(event.pointerId)) return;
+    wallPointers.delete(event.pointerId);
+    if (wallGestureMoved) suppressWallClick = true;
+    if (wallPointers.size === 1) {
+      const remaining = Array.from(wallPointers.values())[0];
+      wallPointerStart = { x: remaining.x, y: remaining.y, panX: wallPanX, panY: wallPanY };
+    } else {
+      wallPointerStart = null;
+    }
+    if (wallPointers.size === 0) wallGestureMoved = false;
+  }
+  wallViewport.addEventListener('pointerup', finishWallPointer);
+  wallViewport.addEventListener('pointercancel', finishWallPointer);
+  window.addEventListener('resize', () => applyWallCamera());
 
   canvas.addEventListener('click', selectFromCanvas);
   canvas.addEventListener('focus', drawWall);

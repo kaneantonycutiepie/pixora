@@ -85,3 +85,21 @@ h2{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.04em;margin:8
 .auth-toggle{margin-top:12px}
 .auth-toggle:disabled,.button:disabled{opacity:.55;cursor:not-allowed}
 #authMessage{display:block;min-height:20px;margin-top:10px}
+
+ 
+.founding-tile-link{display:flex;width:100%;align-items:center;gap:12px;margin:14px 0 8px;padding:12px;border:1px solid #236c63;border-radius:13px;background:linear-gradient(110deg,#102b31,#16253a);color:#f8f9ff;text-align:left;cursor:pointer}
+.founding-tile-link:hover{border-color:#10a37f;background:linear-gradient(110deg,#123a35,#1a2b43)}
+.founding-tile-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#10a37f;color:white;padding:9px}
+.chatgpt-mark{display:block;width:100%;height:100%;color:currentColor}
+.founding-tile-copy{display:grid;gap:2px;min-width:0}
+.founding-tile-copy strong{font-size:13px}
+.founding-tile-copy span{font-size:11px;color:var(--muted)}
+.founding-tile-arrow{margin-left:auto;color:#67e8f9;font-size:20px}
+.founding-dialog{width:min(460px,100%);text-align:center}
+.founding-profile{clear:both;padding-top:10px}
+.founding-logo-large{display:grid;place-items:center;width:82px;height:82px;margin:0 auto 18px;padding:18px;border-radius:24px;background:#10a37f;color:#fff;box-shadow:0 12px 36px #10a37f45}
+.founding-dialog h2{margin:4px 0 0}
+.founding-space-number{margin:4px 0 16px;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.14em}
+.founding-quote{margin:16px 0;padding:15px;border:1px solid #236c63;border-radius:13px;background:#102b31;font-size:16px;font-weight:750}
+.founding-profile .dialog-description{margin:0 0 16px}
+.founding-profile .button{margin-top:4px}

@@ -11,13 +11,13 @@
   const NAMES = { reaction:'Reflex Royale', connect4:'Connect Four', tictactoe:'Neon Tic-Tac-Toe', wordblitz:'Word Blitz', memory:'Memory Sprint' };
   const WORDS = [
     { scramble:'RABIN', answer:'brain', clue:'The organ that helps you think.' },
-    { scramble:'TLEACOS', answer:'coastal', clue:'Related to the sea or shore.' },
+    { scramble:'TLOACSA', answer:'coastal', clue:'Related to the sea or shore.' },
     { scramble:'NATPLE', answer:'planet', clue:'A world that orbits a star.' },
-    { scramble:'HGTNILIG', answer:'lightning', clue:'A bright flash during a storm.' },
-    { scramble:'RAVTELO', answer:'overlap', clue:'To partly cover something.' },
-    { scramble:'RSEATU', answer:'nature', clue:'The living world around us.' },
-    { scramble:'RIMTOE', answer:'meteor', clue:'A streak of light in the night sky.' },
-    { scramble:'YHPTSON', answer:'symphony', clue:'A long musical work for an orchestra.' }
+    { scramble:'HGTNILNIG', answer:'lightning', clue:'A bright flash during a storm.' },
+    { scramble:'LPREOAV', answer:'overlap', clue:'To partly cover something.' },
+    { scramble:'ERATUN', answer:'nature', clue:'The living world around us.' },
+    { scramble:'MTOERE', answer:'meteor', clue:'A streak of light in the night sky.' },
+    { scramble:'YMNPHOSY', answer:'symphony', clue:'A long musical work for an orchestra.' }
   ];
   const CUES = ['NOVA','GOLD','PULSE','ORBIT','SPARK','COMET'];
   let client = null, room = null;
@@ -267,7 +267,7 @@
     reactionEndTimer=window.setTimeout(finishReaction,Math.max(0,s.cueAt-Date.now())+2600);
   }
   function armCue() {
-    if(!room||room.game!=='reaction'||!room.state||room.state.finished||room.state.phase!=='waiting')return;
+    if(!room||room.game!=='reaction'||!room.state||room.state.finished||room.state.phase!=='waiting'||!room.state.cueAt)return;
     const s=room.state;if(armedRound===s.round)return;armedRound=s.round;
     if(reactionTimer!==null)window.clearTimeout(reactionTimer);
     reactionActive=false;const round=s.round;
@@ -281,7 +281,7 @@
     const cue=stage.querySelector('.reaction-cue'),target=stage.querySelector('.reaction-target');
     if(!cue||!room||!room.state)return;
     cue.textContent=room.state.cue||'READY';cue.classList.toggle('live',reactionActive);
-    if(target){target.disabled=room.state.finished||room.state.results[localIndex()]!==null;target.textContent=reactionActive?'TAP NOW':'WAIT FOR THE SIGNAL';}
+    if(target){target.disabled=room.state.finished||!room.state.cueAt||room.state.results[localIndex()]!==null;target.textContent=reactionActive?'TAP NOW':'WAIT FOR THE SIGNAL';}
     const note=stage.querySelector('.reaction-local-status');
     if(note)note.textContent=room.state.finished?'Final scores are in.':(room.state.results[localIndex()]!==null?'Locked in. Waiting for your rival…':(reactionActive?'GO! Hit the button.':'Watch the cue. A false start gives away the round.'));
   }
@@ -302,10 +302,10 @@
   function renderTicTacToe() {
     const s=room.state,wrap=el('div','');
     wrap.append(el('h3','stage-title',s.finished?(s.winner?'Player '+s.winner+' wins!':'A perfect draw.'):'Make your move'));
-    wrap.append(el('p','stage-message',s.finished?'That was a close match.':'Player '+s.turn+' to move · You are Player '+localIndex()+'.'));
+    wrap.append(el('p','stage-message',s.finished?'That was a close match.':'Player '+s.turn+' to move · You are Player '+(localIndex()+1)+'.'));
     const board=el('div','board ttt-board');
     s.board.forEach((v,i)=>{
-      const cell=btn(v===1?'×':v===2?'○':'','ttt-cell'+(v===2?' mark-two':''),()=>{if(localIndex()===s.turn)act({kind:'mark',index:i});});
+      const cell=btn(v===1?'×':v===2?'○':'','ttt-cell'+(v===2?' mark-two':''),()=>{if(localIndex()+1===s.turn)act({kind:'mark',index:i});});
       cell.disabled=Boolean(v)||s.finished||localIndex()!==s.turn;board.append(cell);
     });
     wrap.append(board);stage.append(wrap);
@@ -317,7 +317,7 @@
     const board=el('div','board connect-board');
     s.board.forEach((v,i)=>{
       const col=i%7;
-      const cell=btn('','connect-cell'+(v?' piece-'+v:''),()=>{if(localIndex()===s.turn)act({kind:'drop',col:col});});
+      const cell=btn('','connect-cell'+(v?' piece-'+v:''),()=>{if(localIndex()+1===s.turn)act({kind:'drop',col:col});});
       cell.disabled=Boolean(v)||s.finished||localIndex()!==s.turn;
       cell.setAttribute('aria-label','Row '+(Math.floor(i/7)+1)+', column '+(col+1)+(v?', player '+v:', empty'));
       board.append(cell);

@@ -103,7 +103,7 @@ def test_browser_100_selections_and_edge_validation(browser):
           return filled / (el.width * el.height);
         }""")
         page.locator("#wallZoomIn").click()
-        assert page.locator("#wallZoomLabel").inner_text() == "200%"
+        page.wait_for_function("document.getElementById('wallZoomLabel').textContent === '200%'", timeout=1500)
         zoom_coverage = canvas.evaluate("""el => {
           const ctx = el.getContext('2d');
           const {data} = ctx.getImageData(0, 0, el.width, el.height);

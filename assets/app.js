@@ -36,6 +36,10 @@
   const authModeToggle = document.getElementById('authModeToggle');
   const authMessage = document.getElementById('authMessage');
   const checkoutNotice = document.getElementById('checkoutNotice');
+  const foundingModal = document.getElementById('foundingModal');
+  const foundingDialog = foundingModal.querySelector('.dialog');
+  const foundingClose = document.getElementById('foundingClose');
+  const foundingTileOpen = document.getElementById('foundingTileOpen');
 
   const toast = document.createElement('p');
   toast.id = 'toast';
@@ -55,6 +59,7 @@
   let focusedIndex = 0;
   let requestPreviousFocus = null;
   let authPreviousFocus = null;
+  let foundingPreviousFocus = null;
   let toastTimer = null;
   let supabaseClient = null;
   let liveMode = false;
@@ -81,6 +86,19 @@
     }, 3200);
   }
 
+  function openFoundingProfile() {
+    foundingPreviousFocus = document.activeElement;
+    foundingModal.hidden = false;
+    foundingClose.focus();
+  }
+
+  function closeFoundingProfile() {
+    foundingModal.hidden = true;
+    if (foundingPreviousFocus && typeof foundingPreviousFocus.focus === 'function') {
+      foundingPreviousFocus.focus();
+    }
+  }
+
   function drawWall() {
     if (!context) {
       canvas.hidden = true;
@@ -99,7 +117,8 @@
         tileStatus = 'sold';
       }
 
-      if (tileStatus === 'sold') context.fillStyle = '#7656b8';
+      if (number === 1) context.fillStyle = '#10a37f';
+      else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
       else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
       else context.fillStyle = '#29354d';
 
@@ -142,6 +161,12 @@
     numberInput.removeAttribute('aria-invalid');
     const index = number - 1;
     focusedIndex = Math.min(index, TILE_COUNT - 1);
+
+    if (number === 1) {
+      announce('PX-000001 is PIXORA’s honorary ChatGPT founding dedication.');
+      openFoundingProfile();
+      return false;
+    }
 
     if (liveMode) {
       let tileStatus = liveStatuses.get(number);
@@ -194,6 +219,10 @@
     const column = Math.min(SAMPLE_SIZE - 1, Math.floor(relativeX * SAMPLE_SIZE));
     const row = Math.min(SAMPLE_SIZE - 1, Math.floor(relativeY * SAMPLE_SIZE));
     const index = row * SAMPLE_SIZE + column;
+    if (index === 0) {
+      openFoundingProfile();
+      return;
+    }
     void selectSpace(index + 1);
   }
 
@@ -436,7 +465,8 @@
     const { count: availableCount, error: availabilityError } = await supabaseClient
       .from('spaces')
       .select('space_number', { count: 'exact', head: true })
-      .eq('status', 'available');
+      .eq('status', 'available')
+      .neq('space_number', 1);
     const hasFullAvailabilityCount = !availabilityError && Number.isInteger(availableCount);
 
     liveMode = true;
@@ -506,7 +536,8 @@
       drawWall();
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      void selectSpace(focusedIndex + 1);
+      if (focusedIndex === 0) openFoundingProfile();
+      else void selectSpace(focusedIndex + 1);
     }
   });
 
@@ -519,6 +550,12 @@
       return;
     }
     void selectSpace(Number(value));
+  });
+
+  foundingTileOpen.addEventListener('click', openFoundingProfile);
+  foundingClose.addEventListener('click', closeFoundingProfile);
+  foundingModal.addEventListener('click', (event) => {
+    if (event.target === foundingModal) closeFoundingProfile();
   });
 
   requestButton.addEventListener('click', openRequestDialog);
@@ -555,8 +592,10 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !requestModal.hidden) closeRequestDialog();
     if (event.key === 'Escape' && !authModal.hidden) closeAuthDialog();
+    if (event.key === 'Escape' && !foundingModal.hidden) closeFoundingProfile();
     trapFocus(event, requestModal, requestDialog);
     trapFocus(event, authModal, authDialog);
+    trapFocus(event, foundingModal, foundingDialog);
   });
 
   brandInput.addEventListener('input', () => brandInput.setCustomValidity(''));

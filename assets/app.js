@@ -708,7 +708,10 @@
   function finishWallPointer(event) {
     if (!wallPointers.has(event.pointerId)) return;
     wallPointers.delete(event.pointerId);
-    if (wallGestureMoved) suppressWallClick = true;
+    if (wallGestureMoved) {
+      suppressWallClick = true;
+      window.setTimeout(() => { suppressWallClick = false; }, 0);
+    }
     if (wallPointers.size === 1) {
       const remaining = Array.from(wallPointers.values())[0];
       wallPointerStart = { x: remaining.x, y: remaining.y, panX: wallPanX, panY: wallPanY };

@@ -92,7 +92,7 @@ def test_browser_100_selections_and_edge_validation(browser):
         submit.click()
         request = page.locator("#requestSpace")
         request.click()
-        assert page.locator(".dialog").get_attribute("aria-modal") == "true"
+        assert page.locator("#requestModal .dialog").get_attribute("aria-modal") == "true"
         assert page.locator("#requestForm input").evaluate_all("els => els.map(el => el.labels.length)") == [1, 1, 1]
         page.locator("#brandName").fill('<img src=x onerror="alert(1)">')
         page.locator("#contactEmail").fill("test@example.com")

@@ -3,20 +3,40 @@
 (() => {
   const SAMPLE_SIZE = 100;
   const TILE_COUNT = SAMPLE_SIZE * SAMPLE_SIZE;
+  const TOTAL_SPACES = 1000000;
+  const SUPABASE_URL = 'https://yjyxsvaaegachmiddtqx.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gI7_mxOvB2CBzz9XCkORFw_qTQyXaMa';
+  const PIXORA_SITE_URL = 'https://kaneantonycutiepie.github.io/pixora/';
+
   const canvas = document.getElementById('wallCanvas');
   const status = document.getElementById('statusMessage');
   const selectedLabel = document.getElementById('spaceId');
   const numberInput = document.getElementById('spaceNumber');
   const lookupForm = document.getElementById('spaceLookup');
   const requestButton = document.getElementById('requestSpace');
-  const modal = document.getElementById('requestModal');
-  const dialog = modal.querySelector('.dialog');
-  const closeButton = document.getElementById('closeDialog');
+  const requestModal = document.getElementById('requestModal');
+  const requestDialog = requestModal.querySelector('.dialog');
+  const requestClose = document.getElementById('closeDialog');
   const requestForm = document.getElementById('requestForm');
   const dialogSpace = document.getElementById('dialogSpace');
   const brandInput = document.getElementById('brandName');
   const emailInput = document.getElementById('contactEmail');
   const destinationInput = document.getElementById('destinationUrl');
+
+  const authButton = document.getElementById('authButton');
+  const authModal = document.getElementById('authModal');
+  const authDialog = authModal.querySelector('.dialog');
+  const authClose = document.getElementById('authClose');
+  const authForm = document.getElementById('authForm');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authTitle = document.getElementById('authTitle');
+  const authDescription = document.getElementById('authDescription');
+  const authSubmit = document.getElementById('authSubmit');
+  const authModeToggle = document.getElementById('authModeToggle');
+  const authMessage = document.getElementById('authMessage');
+  const checkoutNotice = document.getElementById('checkoutNotice');
+
   const toast = document.createElement('p');
   toast.id = 'toast';
   toast.className = 'toast';
@@ -33,11 +53,18 @@
 
   let selectedIndex = -1;
   let focusedIndex = 0;
-  let previousFocus = null;
+  let requestPreviousFocus = null;
+  let authPreviousFocus = null;
   let toastTimer = null;
+  let supabaseClient = null;
+  let liveMode = false;
+  let currentUser = null;
+  let authMode = 'signin';
+  let liveStatuses = new Map();
+  let checkoutEnabled = false;
 
   function formatSpaceId(index) {
-    return `PX-${String(index + 1).padStart(6, '0')}`;
+    return 'PX-' + String(index + 1).padStart(6, '0');
   }
 
   function announce(message) {
@@ -51,7 +78,7 @@
     toastTimer = window.setTimeout(() => {
       toast.hidden = true;
       toastTimer = null;
-    }, 2800);
+    }, 3200);
   }
 
   function drawWall() {
@@ -64,13 +91,24 @@
     const cellSize = canvas.width / SAMPLE_SIZE;
     context.clearRect(0, 0, canvas.width, canvas.height);
     for (let index = 0; index < TILE_COUNT; index += 1) {
+      const number = index + 1;
+      let tileStatus = 'available';
+      if (liveMode) {
+        tileStatus = liveStatuses.get(number) || 'available';
+      } else if (claimed.has(index)) {
+        tileStatus = 'sold';
+      }
+
+      if (tileStatus === 'sold') context.fillStyle = '#7656b8';
+      else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
+      else context.fillStyle = '#29354d';
+
       const x = (index % SAMPLE_SIZE) * cellSize;
       const y = Math.floor(index / SAMPLE_SIZE) * cellSize;
-      context.fillStyle = claimed.has(index) ? '#7656b8' : '#29354d';
       context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
     }
 
-    if (selectedIndex >= 0) {
+    if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) {
       context.strokeStyle = '#67e8f9';
       context.lineWidth = 3;
       context.strokeRect(
@@ -93,26 +131,55 @@
     }
   }
 
-  function selectSpace(number) {
-    if (!Number.isInteger(number) || number < 1 || number > TILE_COUNT) {
-      showToast(`Enter a whole number from 1 to ${TILE_COUNT.toLocaleString('en-US')}.`);
+  async function selectSpace(number) {
+    const maximum = liveMode ? TOTAL_SPACES : TILE_COUNT;
+    if (!Number.isInteger(number) || number < 1 || number > maximum) {
+      showToast('Enter a whole number from 1 to ' + maximum.toLocaleString('en-US') + '.');
       numberInput.setAttribute('aria-invalid', 'true');
       return false;
     }
 
     numberInput.removeAttribute('aria-invalid');
     const index = number - 1;
-    focusedIndex = index;
-    if (claimed.has(index)) {
-      announce(`${formatSpaceId(index)} is marked as claimed in this illustrative sample. Choose another tile.`);
-      showToast('That sample tile is marked claimed. Choose another.');
+    focusedIndex = Math.min(index, TILE_COUNT - 1);
+
+    if (liveMode) {
+      let tileStatus = liveStatuses.get(number);
+      if (!tileStatus && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('spaces')
+          .select('status')
+          .eq('space_number', number)
+          .maybeSingle();
+        if (error) {
+          showToast('Could not check live availability. Please try again.');
+          return false;
+        }
+        tileStatus = data ? data.status : null;
+      }
+
+      if (!tileStatus) {
+        showToast('That space number was not found.');
+        return false;
+      }
+      if (tileStatus !== 'available') {
+        const detail = tileStatus === 'sold' ? 'already belongs to an owner' : 'temporarily reserved';
+        announce(formatSpaceId(index) + ' is ' + detail + '. Choose another space.');
+        showToast('That space is ' + tileStatus + '. Choose another.');
+        drawWall();
+        return false;
+      }
+    } else if (claimed.has(index)) {
+      announce(formatSpaceId(index) + ' is marked as claimed in the illustrative offline preview.');
+      showToast('That preview tile is marked claimed. Choose another.');
       drawWall();
       return false;
     }
 
     selectedIndex = index;
     selectedLabel.textContent = formatSpaceId(index);
-    announce(`${formatSpaceId(index)} selected in the demonstration grid. No reservation has been made.`);
+    const position = liveMode ? 'Space ' + number.toLocaleString('en-US') : 'Preview space';
+    announce(formatSpaceId(index) + ' selected. ' + position + '. No reservation has been made.');
     drawWall();
     return true;
   }
@@ -127,7 +194,7 @@
     const column = Math.min(SAMPLE_SIZE - 1, Math.floor(relativeX * SAMPLE_SIZE));
     const row = Math.min(SAMPLE_SIZE - 1, Math.floor(relativeY * SAMPLE_SIZE));
     const index = row * SAMPLE_SIZE + column;
-    selectSpace(index + 1);
+    void selectSpace(index + 1);
   }
 
   function moveFocus(key) {
@@ -143,27 +210,14 @@
     if (key === 'PageDown') focusedIndex = Math.min(TILE_COUNT - 1, focusedIndex + SAMPLE_SIZE * 5);
   }
 
-  function openDialog() {
-    if (selectedIndex < 0) {
-      showToast('Select an available sample tile first.');
-      return;
-    }
-    previousFocus = document.activeElement;
-    dialogSpace.textContent = `${formatSpaceId(selectedIndex)} · proposed one-time price $1 · demo only`;
-    modal.hidden = false;
-    document.getElementById('brandName').focus();
-  }
-
-  function closeDialog() {
-    modal.hidden = true;
-    requestForm.reset();
-    if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
-  }
-
-  function trapDialogFocus(event) {
-    if (event.key !== 'Tab' || modal.hidden) return;
-    const focusable = Array.from(dialog.querySelectorAll('button, input, a[href], [tabindex]:not([tabindex="-1"])'))
+  function focusableElements(dialog) {
+    return Array.from(dialog.querySelectorAll('button, input, a[href], [tabindex]:not([tabindex="-1"])'))
       .filter((element) => !element.disabled && element.getAttribute('aria-hidden') !== 'true');
+  }
+
+  function trapFocus(event, modal, dialog) {
+    if (event.key !== 'Tab' || modal.hidden) return;
+    const focusable = focusableElements(dialog);
     if (!focusable.length) {
       event.preventDefault();
       dialog.focus();
@@ -177,6 +231,183 @@
     } else if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
       first.focus();
+    }
+  }
+
+  function openRequestDialog() {
+    if (selectedIndex < 0) {
+      showToast('Select an available space first.');
+      return;
+    }
+    if (liveMode) {
+      if (!checkoutEnabled) {
+        showToast('This space is available, but checkout is not open yet. No reservation or payment has been made.');
+        announce(formatSpaceId(selectedIndex) + ' is available. PIXORA checkout is currently disabled.');
+        return;
+      }
+      showToast('Checkout is not yet connected to a verified payment provider.');
+      return;
+    }
+    requestPreviousFocus = document.activeElement;
+    dialogSpace.textContent = formatSpaceId(selectedIndex) + ' · proposed one-time price $1 · offline demo only';
+    requestModal.hidden = false;
+    brandInput.focus();
+  }
+
+  function closeRequestDialog() {
+    requestModal.hidden = true;
+    requestForm.reset();
+    if (requestPreviousFocus && typeof requestPreviousFocus.focus === 'function') requestPreviousFocus.focus();
+  }
+
+  function openAuthDialog() {
+    if (!supabaseClient) {
+      showToast('Account service is not available. Please refresh and try again.');
+      return;
+    }
+    authPreviousFocus = document.activeElement;
+    authMessage.textContent = '';
+    authModal.hidden = false;
+    authEmail.focus();
+  }
+
+  function closeAuthDialog() {
+    authModal.hidden = true;
+    authForm.reset();
+    authMessage.textContent = '';
+    if (authPreviousFocus && typeof authPreviousFocus.focus === 'function') authPreviousFocus.focus();
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const signingUp = mode === 'signup';
+    authTitle.textContent = signingUp ? 'Create your account' : 'Sign in';
+    authDescription.textContent = signingUp
+      ? 'Create a PIXORA account with your email address.'
+      : 'Sign in to your PIXORA account.';
+    authSubmit.textContent = signingUp ? 'Create account' : 'Sign in';
+    authModeToggle.textContent = signingUp ? 'Already have an account? Sign in' : 'New to PIXORA? Create an account';
+    authPassword.autocomplete = signingUp ? 'new-password' : 'current-password';
+    authMessage.textContent = '';
+  }
+
+  function updateAuthButton(user) {
+    currentUser = user || null;
+    authButton.textContent = currentUser ? 'Sign out' : 'Sign in';
+    authButton.setAttribute('aria-label', currentUser ? 'Sign out of PIXORA' : 'Sign in to PIXORA');
+  }
+
+  async function handleAuthSubmit(event) {
+    event.preventDefault();
+    if (!supabaseClient) return;
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+    if (!email || !password) {
+      authMessage.textContent = 'Enter your email address and password.';
+      return;
+    }
+    if (password.length < 8) {
+      authMessage.textContent = 'Use a password with at least 8 characters.';
+      return;
+    }
+
+    authSubmit.disabled = true;
+    authMessage.textContent = authMode === 'signup' ? 'Creating your account…' : 'Signing in…';
+    try {
+      if (authMode === 'signup') {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: PIXORA_SITE_URL }
+        });
+        if (error) throw error;
+        if (data.session) {
+          authMessage.textContent = 'Your account is ready. You are signed in.';
+        } else {
+          authMessage.textContent = 'Check your email for the confirmation link to finish creating your account.';
+        }
+      } else {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        authMessage.textContent = 'You are signed in.';
+      }
+    } catch (error) {
+      authMessage.textContent = error && error.message ? error.message : 'Account action failed. Please try again.';
+    } finally {
+      authSubmit.disabled = false;
+    }
+  }
+
+  async function loadLiveWall() {
+    const pageSize = 1000;
+    const pages = Array.from({ length: TILE_COUNT / pageSize }, (_, page) => page);
+    const results = await Promise.all(pages.map(async (page) => {
+      const start = page * pageSize;
+      const { data, error } = await supabaseClient
+        .from('spaces')
+        .select('space_number,status')
+        .order('space_number', { ascending: true })
+        .range(start, start + pageSize - 1);
+      if (error) throw error;
+      return data || [];
+    }));
+
+    liveStatuses = new Map();
+    for (const page of results) {
+      for (const space of page) liveStatuses.set(space.space_number, space.status);
+    }
+    if (liveStatuses.size !== TILE_COUNT) {
+      throw new Error('The live wall returned an incomplete inventory page.');
+    }
+
+    const { data: config, error: configError } = await supabaseClient
+      .from('pixora_public_config')
+      .select('price_minor,currency,checkout_enabled')
+      .single();
+    if (!configError && config) {
+      checkoutEnabled = config.checkout_enabled;
+    }
+
+    liveMode = true;
+    const available = Array.from(liveStatuses.values()).filter((value) => value === 'available').length;
+    checkoutNotice.textContent = checkoutEnabled
+      ? 'Checkout is enabled. Select an available space to continue.'
+      : 'Live inventory connected: ' + available.toLocaleString('en-US') + ' of ' + TOTAL_SPACES.toLocaleString('en-US') + ' spaces are available. Checkout is not open yet; no payment can be made.';
+    drawWall();
+    announce('Live PIXORA inventory loaded. ' + available.toLocaleString('en-US') + ' spaces are available.');
+  }
+
+  async function initializeBackend() {
+    const testHost = location.protocol === 'about:' ||
+      location.hostname === 'localhost' ||
+      location.hostname === '127.0.0.1';
+    if (testHost || !window.supabase || typeof window.supabase.createClient !== 'function') {
+      checkoutNotice.textContent = 'Offline preview mode. Live inventory and account sign-in are unavailable in this preview.';
+      authButton.disabled = true;
+      return;
+    }
+
+    try {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: true
+        }
+      });
+
+      const { data } = await supabaseClient.auth.getSession();
+      updateAuthButton(data && data.session ? data.session.user : null);
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        updateAuthButton(session ? session.user : null);
+      });
+
+      await loadLiveWall();
+    } catch (error) {
+      liveMode = false;
+      checkoutNotice.textContent = 'PIXORA could not load live inventory. Refresh the page to retry. Do not treat the offline preview as actual availability.';
+      announce('Live inventory is temporarily unavailable.');
+      drawWall();
     }
   }
 
@@ -197,7 +428,7 @@
       drawWall();
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      selectSpace(focusedIndex + 1);
+      void selectSpace(focusedIndex + 1);
     }
   });
 
@@ -205,30 +436,56 @@
     event.preventDefault();
     const value = numberInput.value.trim();
     if (value === '') {
-      showToast('Enter a sample space number first.');
+      showToast('Enter a space number first.');
       numberInput.focus();
       return;
     }
-    selectSpace(Number(value));
+    void selectSpace(Number(value));
   });
 
-  requestButton.addEventListener('click', openDialog);
-  closeButton.addEventListener('click', closeDialog);
-  modal.addEventListener('click', (event) => {
-    if (event.target === modal) closeDialog();
+  requestButton.addEventListener('click', openRequestDialog);
+  requestClose.addEventListener('click', closeRequestDialog);
+  requestModal.addEventListener('click', (event) => {
+    if (event.target === requestModal) closeRequestDialog();
   });
+
+  authButton.addEventListener('click', async () => {
+    if (!supabaseClient) {
+      showToast('Account service is not available right now.');
+      return;
+    }
+    if (currentUser) {
+      authButton.disabled = true;
+      const { error } = await supabaseClient.auth.signOut();
+      authButton.disabled = false;
+      if (error) showToast(error.message);
+      else showToast('You have signed out.');
+    } else {
+      setAuthMode('signin');
+      openAuthDialog();
+    }
+  });
+  authClose.addEventListener('click', closeAuthDialog);
+  authModal.addEventListener('click', (event) => {
+    if (event.target === authModal) closeAuthDialog();
+  });
+  authModeToggle.addEventListener('click', () => {
+    setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
+  });
+  authForm.addEventListener('submit', handleAuthSubmit);
+
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !modal.hidden) closeDialog();
-    trapDialogFocus(event);
+    if (event.key === 'Escape' && !requestModal.hidden) closeRequestDialog();
+    if (event.key === 'Escape' && !authModal.hidden) closeAuthDialog();
+    trapFocus(event, requestModal, requestDialog);
+    trapFocus(event, authModal, authDialog);
   });
 
-  // Clear custom validation errors as the visitor edits the relevant field.
   brandInput.addEventListener('input', () => brandInput.setCustomValidity(''));
   destinationInput.addEventListener('input', () => destinationInput.setCustomValidity(''));
 
   requestForm.addEventListener('submit', (event) => {
     event.preventDefault();
-
     brandInput.value = brandInput.value.trim();
     emailInput.value = emailInput.value.trim();
 
@@ -246,10 +503,11 @@
     }
 
     if (!requestForm.reportValidity()) return;
-    closeDialog();
-    showToast('Demo complete: no details were sent, stored or used to reserve a space.');
+    closeRequestDialog();
+    showToast('Offline demo complete: no details were sent or stored.');
   });
 
   setupPreviewPixels();
   drawWall();
+  void initializeBackend();
 })();

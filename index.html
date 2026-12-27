@@ -18,10 +18,10 @@
   <meta property="og:title" content="PIXORA — One internet. One million spaces.">
   <meta property="og:description" content="Claim a tiny place on a shared digital canvas. One-time proposed price: $1.">
   <title>PIXORA — One internet. One million spaces.</title>
-  <link rel="stylesheet" href="assets/styles.css?v=20261228-internal-redraw-zoom">
+  <link rel="stylesheet" href="assets/styles.css?v=20261228-wall-minimap">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="assets/app.js?v=20261228-internal-redraw-zoom" defer></script>
+  <script src="assets/app.js?v=20261228-wall-minimap" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -75,9 +75,16 @@
           </div>
           <div class="wall-zoom-controls" aria-label="Wall zoom controls">
             <button class="button button-quiet" id="wallZoomOut" type="button" aria-label="Zoom out">−</button>
-            <button class="button button-quiet" id="wallZoomReset" type="button">Reset zoom</button>
+            <button class="button button-quiet" id="wallZoomReset" type="button">Show all 10,000</button>
             <button class="button button-quiet" id="wallZoomIn" type="button" aria-label="Zoom in">+</button>
             <span id="wallZoomLabel" aria-live="polite">100%</span>
+          </div>
+          <div class="wall-minimap-panel">
+            <div>
+              <strong>Whole wall overview</strong>
+              <span>Tap anywhere to jump there</span>
+            </div>
+            <canvas id="wallMinimap" width="200" height="200" tabindex="0" role="img" aria-label="Overview of all 10,000 tiles. The outlined rectangle shows the area currently visible. Tap to move the main wall to that location."></canvas>
           </div>
           <p class="keyboard-help" id="wallHelp">Pinch or use + / − to zoom into logos. Drag to move around. Tap a tile to view its brand profile or select it.</p>
           <div class="legend" aria-label="Grid legend">

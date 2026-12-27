@@ -142,3 +142,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .wall-viewport{position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .wall-viewport #wallCanvas{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;margin:0!important;transform:none!important;transform-origin:initial;touch-action:none;cursor:grab}
 .wall-viewport #wallCanvas:active{cursor:grabbing}
+
+.wall-minimap-panel{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#0e1627}
+.wall-minimap-panel>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.wall-minimap-panel strong{font-size:12px}
+.wall-minimap-panel span{font-size:10px;color:var(--muted)}
+#wallMinimap{display:block;width:104px;height:104px;flex:0 0 104px;border:1px solid #52617d;border-radius:6px;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+#wallMinimap:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(max-width:520px){.wall-minimap-panel{gap:8px;padding:8px}.wall-minimap-panel strong{font-size:11px}#wallMinimap{width:88px;height:88px;flex-basis:88px}}

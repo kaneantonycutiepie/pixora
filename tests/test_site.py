@@ -82,7 +82,11 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert page.locator("#wallZoomLabel").inner_text() == "10000%"
         assert canvas.evaluate("el => el.dataset.zoom") == "100"
         assert canvas.evaluate("el => getComputedStyle(el).transform") == "none"
+        minimap = page.locator("#wallMinimap")
+        assert minimap.is_visible()
+        assert minimap.evaluate("el => el.width === 200 && el.height === 200")
         page.locator("#wallZoomReset").click()
+        assert page.locator("#wallZoomLabel").inner_text() == "100%"
         assert page.locator("#wallZoomLabel").inner_text() == "100%"
         assert canvas.evaluate("el => getComputedStyle(el).borderRadius") == "0px"
         number = page.locator("#spaceNumber")

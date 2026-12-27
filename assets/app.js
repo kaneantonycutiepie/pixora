@@ -14,6 +14,8 @@
   const wallZoomOut = document.getElementById('wallZoomOut');
   const wallZoomReset = document.getElementById('wallZoomReset');
   const wallZoomLabel = document.getElementById('wallZoomLabel');
+  const wallMinimap = document.getElementById('wallMinimap');
+  const minimapContext = wallMinimap.getContext('2d', { alpha: false });
   let wallZoom = 1;
   let wallPanX = 0;
   let wallPanY = 0;
@@ -215,6 +217,7 @@
     wallZoomLabel.textContent = Math.round(wallZoom * 100) + '%';
     canvas.dataset.zoom = String(wallZoom);
     drawWall();
+    drawWallMinimap();
   }
 
   function setWallZoom(nextZoom, centerX, centerY) {
@@ -235,6 +238,49 @@
     wallZoom = 1;
     wallPanX = 0;
     wallPanY = 0;
+    applyWallCamera();
+  }
+
+  function drawWallMinimap() {
+    const size = wallMinimap.width;
+    const cell = size / SAMPLE_SIZE;
+    minimapContext.setTransform(1, 0, 0, 1, 0, 0);
+    minimapContext.fillStyle = '#080d19';
+    minimapContext.fillRect(0, 0, size, size);
+
+    for (let index = 0; index < TILE_COUNT; index += 1) {
+      const number = index + 1;
+      const tileStatus = liveMode
+        ? (liveStatuses.get(number) || 'available')
+        : (claimed.has(index) ? 'sold' : 'available');
+      if (number === 1) minimapContext.fillStyle = '#19d3a2';
+      else if (tileStatus === 'sold') minimapContext.fillStyle = '#7656b8';
+      else if (tileStatus === 'reserved') minimapContext.fillStyle = '#b77932';
+      else minimapContext.fillStyle = '#29354d';
+      minimapContext.fillRect((index % SAMPLE_SIZE) * cell, Math.floor(index / SAMPLE_SIZE) * cell, cell, cell);
+    }
+
+    const left = Math.max(0, -wallPanX / wallZoom);
+    const top = Math.max(0, -wallPanY / wallZoom);
+    const visibleWidth = Math.min(wallBaseWidth / wallZoom, wallBaseWidth - left);
+    const visibleHeight = Math.min(wallBaseHeight / wallZoom, wallBaseHeight - top);
+    minimapContext.strokeStyle = '#ffffff';
+    minimapContext.lineWidth = 2;
+    minimapContext.strokeRect(
+      left / wallBaseWidth * size + 1,
+      top / wallBaseHeight * size + 1,
+      Math.max(2, visibleWidth / wallBaseWidth * size - 2),
+      Math.max(2, visibleHeight / wallBaseHeight * size - 2)
+    );
+  }
+
+  function jumpToMinimapPoint(event) {
+    const rect = wallMinimap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const pointX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const pointY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    wallPanX = wallBaseWidth / 2 - pointX * wallBaseWidth * wallZoom;
+    wallPanY = wallBaseHeight / 2 - pointY * wallBaseHeight * wallZoom;
     applyWallCamera();
   }
 
@@ -731,6 +777,13 @@
   wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom * 2));
   wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom / 2));
   wallZoomReset.addEventListener('click', resetWallCamera);
+  wallMinimap.addEventListener('click', jumpToMinimapPoint);
+  wallMinimap.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      resetWallCamera();
+    }
+  });
 
   wallViewport.addEventListener('wheel', (event) => {
     event.preventDefault();
@@ -920,5 +973,6 @@
 
   setupPreviewPixels();
   applyWallCamera();
+  drawWallMinimap();
   void initializeBackend();
 })();

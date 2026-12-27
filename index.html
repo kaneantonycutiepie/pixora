@@ -21,15 +21,36 @@
   <link rel="stylesheet" href="assets/styles.css?v=20261228-one-wall-luxury">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="assets/app.js?v=20261228-auth-flow-fix-2" defer></script>
+  <script src="assets/app.js?v=20261228-info-menu-auth-status-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
     <a class="brand" href="#top" aria-label="ONE WALL home">ONE <span>WALL</span></a>
     <nav aria-label="Main navigation">
-      <a class="button button-quiet" href="#explore">Explore the wall <span aria-hidden="true">↗</span></a>
-      <button class="button button-primary" id="authButton" type="button">Sign in</button>
+      <details class="info-menu" id="infoMenu">
+        <summary class="button button-quiet">Information <span aria-hidden="true">⌄</span></summary>
+        <div class="info-menu-panel" aria-label="ONE WALL information">
+          <p class="info-menu-heading">ONE WALL INFORMATION</p>
+          <a href="#info-overview"><span>01</span> Platform overview</a>
+          <a href="#info-choosing"><span>02</span> Choosing a space</a>
+          <a href="#info-availability"><span>03</span> Live availability</a>
+          <a href="#info-pricing"><span>04</span> Pricing &amp; fees</a>
+          <a href="#info-advertising"><span>05</span> Advertising profiles</a>
+          <a href="#info-guidelines"><span>06</span> Content guidelines</a>
+          <a href="#info-ownership"><span>07</span> Ownership model</a>
+          <a href="#info-account"><span>08</span> Account &amp; security</a>
+          <a href="#info-payments"><span>09</span> Payments &amp; refunds</a>
+          <a href="#info-launch"><span>10</span> Launch status &amp; updates</a>
+        </div>
+      </details>
+      <div class="auth-controls">
+        <span class="account-status" id="authStatus" hidden>
+          <span class="account-status-dot" aria-hidden="true"></span>
+          <span id="authIdentity"></span>
+        </span>
+        <button class="button button-primary" id="authButton" type="button">Sign in</button>
+      </div>
     </nav>
   </header>
 
@@ -125,6 +146,68 @@
         <article class="feature-card"><span class="feature-number">02</span><h3>Personalise</h3><p>Submit your logo, brand name, short message and destination link for review.</p></article>
         <article class="feature-card"><span class="feature-number">03</span><h3>Be discovered</h3><p>After approval and payment in a future live version, your tile can become a clickable brand space.</p></article>
       </div>
+    </section>
+
+    <section class="section wrap" id="information" aria-labelledby="information-title">
+      <p class="eyebrow">Know before you claim</p>
+      <h2 id="information-title">ONE WALL information centre.</h2>
+      <p class="section-intro">A clear guide to the platform, space selection, account access and launch status. The information below distinguishes current features from proposed features that are not live yet.</p>
+      <div class="information-grid">
+        <article class="information-card" id="info-overview">
+          <span class="information-number">01 / THE PLATFORM</span>
+          <h3>Platform overview</h3>
+          <p>ONE WALL is a shared digital advertising concept built around one million numbered spaces. Brands and creators can explore the wall and view space availability.</p>
+        </article>
+        <article class="information-card" id="info-choosing">
+          <span class="information-number">02 / SPACE SELECTION</span>
+          <h3>Choosing a space</h3>
+          <p>Explore the visible 100 × 100 preview or enter a space number from 1 to 1,000,000. Space PX-000001 is the honorary founding tile and is not available for purchase.</p>
+        </article>
+        <article class="information-card" id="info-availability">
+          <span class="information-number">03 / INVENTORY</span>
+          <h3>Live availability</h3>
+          <p>The wall reads its inventory status from the connected database. The visual grid previews spaces 1–10,000; use the number checker to inspect other space numbers.</p>
+        </article>
+        <article class="information-card" id="info-pricing">
+          <span class="information-number">04 / PRICING</span>
+          <h3>Pricing &amp; fees</h3>
+          <p>US$1 per space is the proposed one-time price. It is not a live charge or a completed offer. Any taxes, fees and final price must be clearly shown before checkout is enabled.</p>
+        </article>
+        <article class="information-card" id="info-advertising">
+          <span class="information-number">05 / ADVERTISING</span>
+          <h3>Advertising profiles</h3>
+          <p>The planned profile can show a brand name, image and destination link. Advert uploads, profile editing and publication approval are not available in this preview.</p>
+        </article>
+        <article class="information-card" id="info-guidelines">
+          <span class="information-number">06 / CONTENT STANDARDS</span>
+          <h3>Content guidelines</h3>
+          <p>Our proposed review standard is to reject illegal, deceptive, abusive or infringing content, unsafe links and material that violates the rights of others. Final rules will be published before advertising goes live.</p>
+        </article>
+        <article class="information-card" id="info-ownership">
+          <span class="information-number">07 / OWNERSHIP</span>
+          <h3>Ownership model</h3>
+          <p>The concept proposes a one-time allocation with no recurring rent. Any long-term or transfer rights will depend on published terms and the continued operation of ONE WALL.</p>
+        </article>
+        <article class="information-card" id="info-account">
+          <span class="information-number">08 / ACCOUNT SECURITY</span>
+          <h3>Account &amp; security</h3>
+          <p>Accounts use email and password sign-in with email confirmation. Sessions are saved securely by the authentication service on your device. Sign out on shared devices and never share your password.</p>
+        </article>
+        <article class="information-card" id="info-payments">
+          <span class="information-number">09 / PAYMENTS</span>
+          <h3>Payments &amp; refunds</h3>
+          <p>Checkout is currently disabled and this preview does not accept payments or create reservations. A payment, cancellation and refund policy must be available before any real transaction begins.</p>
+        </article>
+        <article class="information-card" id="info-launch">
+          <span class="information-number">10 / TRANSPARENCY</span>
+          <h3>Launch status &amp; updates</h3>
+          <p>ONE WALL is still being developed. We will identify new features when they become live and publish important changes to pricing, availability, policies and service status here.</p>
+        </article>
+      </div>
+      <aside class="information-note">
+        <strong>Before you proceed</strong>
+        <p>Check the live status, confirm the correct space number and review the final terms. Do not send money or assume a space is reserved while checkout is disabled.</p>
+      </aside>
     </section>
 
     <section class="section wrap" id="rules" aria-labelledby="rules-title">

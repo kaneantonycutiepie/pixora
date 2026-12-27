@@ -1,40 +1,39 @@
-# PIXORA security review — prototype scope
+# PIXORA security review — live foundation scope
 
-Review date: 2026-12-27.
+Review date: 2026-12-28.
 
-## Scope and current status
+## Current implementation and boundaries
 
-This repository contains a static concept site only. It has no authentication, backend API, database, payment integration, live inventory, reservation mechanism or owner-account system. The request form is deliberately demo-only and does not send or store personal information. A passing deployment workflow is not a production security certification.
+PIXORA now has a Supabase project in Mumbai (ap-south-1) and one million numbered inventory rows. The public website reads live inventory for the first 10,000 tiles and supports individual availability lookups across the full range. Email/password account creation and sign-in are wired to Supabase Auth.
 
-## Issues found and fixes made
+The database contains reservation, payment-order, payment-event and advert-submission tables. Row-level security policies restrict user records, and the payment finalisation routine is service-role-only. The reservation RPC is authenticated-only and now refuses reservations while checkout is disabled.
 
-| Finding in the first draft | Potential impact | Change in this revision |
-|---|---|---|
-| No Content Security Policy | Increased impact if an injection flaw is introduced | Added a restrictive CSP meta policy and same-origin external CSS/JS only |
-| Inline app code and styles | Difficult to enforce strict script/style policy | Split JavaScript and CSS into external files; removed inline event handlers and style attributes |
-| Canvas was mouse-only | Keyboard users could not choose a tile | Added focusable canvas, arrow-key navigation, Enter/Space and number lookup |
-| Canvas edge selection could calculate an out-of-range cell | Last row/column boundary could select an invalid index | Clamp coordinates to the final valid row and column |
-| Modal had weak keyboard and accessibility support | Focus could be lost; keyboard users could not reliably close it | Added dialog semantics, focus trapping/restoration and Escape-to-close |
-| Form labels and feedback needed improvement | Screen-reader users lacked reliable labels and status | Added associated labels, required fields and live status messages |
-| Destination URL scheme was unrestricted | A future link feature could accept unsafe schemes | Demo validation allows only http/https; server-side validation remains mandatory |
-| Toast could intercept pointer input | Notification could block a tile click | Set toast pointer events to none |
-| Deployment published repository root | Tests/docs could become public site assets | Workflow packages only the three public site files |
-| Deployment had no test gate and mutable Action tags | Changes could deploy without regression checks; Action refs could drift | Added test-before-deploy workflow and pinned official Actions by commit SHA |
+**Checkout remains disabled.** No payment provider order creation, signed webhook endpoint, live reservation purchase journey, advert upload flow, owner dashboard or moderation dashboard is deployed. Do not advertise spaces as purchasable, accept money or promise ownership yet. Database tables alone do not make a production marketplace.
 
-## Automated checks
+## Browser and database protections
 
-The Playwright suite covers 100 independent available-tile selection scenarios, invalid and sample-claimed IDs, keyboard navigation, canvas boundary selection, modal focus restoration, label associations, an XSS-style text payload, unsafe URL schemes, responsive overflow, browser errors and inline-script blocking by CSP.
+- Content Security Policy restricts scripts to the same origin and the pinned Supabase JS CDN; API connections are limited to the PIXORA Supabase project.
+- The browser uses only a Supabase publishable key. No service-role or payment secrets are included in the site.
+- Public inventory reads are limited to space number, status and ad display fields; RLS governs row access.
+- Reservation and account data are not publicly readable.
+- Reservations are blocked unless the server-side checkout flag is enabled.
+- Payment confirmation is exposed only to the service role and must only be called after provider webhook signature verification.
+- Destination links must be HTTP(S); this browser-side validation is not a substitute for server-side checks.
 
-Automated checks only cover the paths encoded in the suite. They do not prove the product is bug-free, fully accessible or secure against all attacks. Manual keyboard/screen-reader review, independent security review and production penetration testing remain necessary before launch.
+## Required before commercial launch
 
-## Production blockers — do not sell spaces yet
+Payment processing needs server-created provider orders, fixed server-side amount/currency checks, raw-body signature verification for webhooks, replay protection, idempotency and a reconciled payment-to-space ownership ledger. Never store card numbers or CVVs.
 
-Before accepting money, PIXORA needs a trusted backend and database. The backend must enforce unique allocations with database constraints and transactions; never trust the browser's selected-space state or price. Payment processing needs provider-hosted checkout, signed webhook verification, idempotency keys, server-side amount/currency checks and an auditable payment-to-allocation ledger. Never store card numbers or CVVs.
+Configure and test Supabase Auth's site URL, allowed redirect URLs and production email delivery. Build secure owner and moderator roles, account recovery protections, rate limits, audit logs and abuse detection. Uploads need strict type/size limits, safe image processing and access controls. Add moderation, reporting, takedown procedures, refunds/disputes, owner support, privacy notices, data minimisation, retention rules, backups and incident response.
 
-Accounts require secure authentication, server-side authorisation, separated admin/moderator roles, rate limits, abuse detection and account recovery protections. Uploads need strict type/size limits, malware scanning and safe image processing. Destination URLs require server-side http/https validation, canonicalisation and abuse review. The platform also needs moderation, reporting, owner support, takedown procedures, privacy notices, data minimisation, retention rules, backups and incident response.
+The current account interface is an initial email/password flow, not a complete account-management system. The browser grid shows live records for the first 10,000 spaces; number entry queries any of the one million records.
 
-GitHub Pages is static hosting. It cannot safely implement those server-side trust decisions. A backend/serverless API and managed database are required.
+## Automated test scope
+
+The Playwright suite covers 100 independent offline-preview selections, invalid and preview-claimed IDs, keyboard navigation, canvas boundary selection, modal focus restoration, label associations, an XSS-style text payload, unsafe URL schemes, responsive overflow, browser errors and inline-script blocking by CSP. The CI tests do not yet exercise live Supabase authentication or payment flows.
+
+Automated checks do not prove the product is bug-free, fully accessible or secure against all attacks. Manual keyboard/screen-reader review, independent security review and production penetration testing remain necessary.
 
 ## Hosting-header limitation
 
-The CSP is delivered as a meta policy, not an HTTP response header. GitHub Pages cannot set all security headers for this repository. In particular, `frame-ancestors` must be delivered as an HTTP header, not a meta tag. Before commercial launch, use hosting/edge infrastructure that can set a full header policy and verify HTTPS/HSTS behavior.
+The CSP is delivered as a meta policy, not an HTTP response header. GitHub Pages cannot set all security headers for this repository. In particular, frame-ancestors must be delivered as an HTTP header, not a meta tag. Before commercial launch, use hosting/edge infrastructure that can set a full header policy and verify HTTPS/HSTS behavior.

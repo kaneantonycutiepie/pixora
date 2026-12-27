@@ -6,7 +6,7 @@
   const TOTAL_SPACES = 1000000;
   const SUPABASE_URL = 'https://yjyxsvaaegachmiddtqx.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gI7_mxOvB2CBzz9XCkORFw_qTQyXaMa';
-  const PIXORA_SITE_URL = 'https://kaneantonycutiepie.github.io/pixora/';
+  const ONE_WALL_SITE_URL = 'https://kaneantonycutiepie.github.io/pixora/';
 
   const canvas = document.getElementById('wallCanvas');
   const wallViewport = document.getElementById('wallViewport');
@@ -65,6 +65,12 @@
   let canvasDpr = 1;
   let wallBaseWidth = 0;
   let wallBaseHeight = 0;
+  let wallFrameId = 0;
+  let wallCanvasDirty = false;
+  let wallMinimapDirty = false;
+  let cameraAnimationId = 0;
+  let minimapBaseImage = null;
+
   const context = canvas.getContext('2d', { alpha: false });
 
   function resizeWallCanvas() {
@@ -181,7 +187,7 @@
 
   function openAdProfile(number) {
     const ad = liveAds.get(number) || {};
-    adProfileTitle.textContent = ad.ad_title || 'PIXORA advertiser';
+    adProfileTitle.textContent = ad.ad_title || 'ONE WALL advertiser';
     adProfileSpace.textContent = formatSpaceId(number - 1);
     const safeImage = getSafeAdImageUrl(ad.ad_image_url);
     if (safeImage) {
@@ -221,6 +227,10 @@
   }
 
   function setWallZoom(nextZoom, centerX, centerY) {
+    if (cameraAnimationId) {
+      window.cancelAnimationFrame(cameraAnimationId);
+      cameraAnimationId = 0;
+    }
     const next = Math.max(1, Math.min(100, nextZoom));
     if (Math.abs(next - wallZoom) < 0.0001) return;
     const rect = wallViewport.getBoundingClientRect();
@@ -234,6 +244,45 @@
     applyWallCamera();
   }
 
+  function animateWallZoom(nextZoom) {
+    if (cameraAnimationId) window.cancelAnimationFrame(cameraAnimationId);
+    const targetZoom = Math.max(1, Math.min(100, nextZoom));
+    if (Math.abs(targetZoom - wallZoom) < 0.0001) return;
+
+    const startZoom = wallZoom;
+    const startPanX = wallPanX;
+    const startPanY = wallPanY;
+    const anchorX = wallBaseWidth / 2;
+    const anchorY = wallBaseHeight / 2;
+    const worldX = (anchorX - startPanX) / startZoom;
+    const worldY = (anchorY - startPanY) / startZoom;
+    const maxPanX = Math.min(0, wallBaseWidth - wallBaseWidth * targetZoom);
+    const maxPanY = Math.min(0, wallBaseHeight - wallBaseHeight * targetZoom);
+    const endPanX = Math.max(maxPanX, Math.min(0, anchorX - worldX * targetZoom));
+    const endPanY = Math.max(maxPanY, Math.min(0, anchorY - worldY * targetZoom));
+    let startTime = 0;
+
+    function tick(now) {
+      if (!startTime) startTime = now;
+      const progress = Math.min(1, (now - startTime) / 200);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      wallZoom = startZoom + (targetZoom - startZoom) * eased;
+      wallPanX = startPanX + (endPanX - startPanX) * eased;
+      wallPanY = startPanY + (endPanY - startPanY) * eased;
+      applyWallCamera();
+      if (progress < 1) {
+        cameraAnimationId = window.requestAnimationFrame(tick);
+      } else {
+        wallZoom = targetZoom;
+        wallPanX = endPanX;
+        wallPanY = endPanY;
+        cameraAnimationId = 0;
+        applyWallCamera();
+      }
+    }
+    cameraAnimationId = window.requestAnimationFrame(tick);
+  }
+
   function resetWallCamera() {
     wallZoom = 1;
     wallPanX = 0;
@@ -241,24 +290,40 @@
     applyWallCamera();
   }
 
-  function drawWallMinimap() {
+  function renderWallMinimap() {
     const size = wallMinimap.width;
     const cell = size / SAMPLE_SIZE;
-    minimapContext.setTransform(1, 0, 0, 1, 0, 0);
-    minimapContext.fillStyle = '#080d19';
-    minimapContext.fillRect(0, 0, size, size);
 
-    for (let index = 0; index < TILE_COUNT; index += 1) {
-      const number = index + 1;
-      const tileStatus = liveMode
-        ? (liveStatuses.get(number) || 'available')
-        : (claimed.has(index) ? 'sold' : 'available');
-      if (number === 1) minimapContext.fillStyle = '#19d3a2';
-      else if (tileStatus === 'sold') minimapContext.fillStyle = '#7656b8';
-      else if (tileStatus === 'reserved') minimapContext.fillStyle = '#b77932';
-      else minimapContext.fillStyle = '#29354d';
-      minimapContext.fillRect((index % SAMPLE_SIZE) * cell, Math.floor(index / SAMPLE_SIZE) * cell, cell, cell);
+    if (!minimapBaseImage) {
+      minimapBaseImage = minimapContext.createImageData(size, size);
+      const colors = {
+        founding: [25, 211, 162],
+        sold: [118, 86, 184],
+        reserved: [183, 121, 50],
+        available: [41, 54, 77]
+      };
+      for (let index = 0; index < TILE_COUNT; index += 1) {
+        const number = index + 1;
+        const tileStatus = liveMode
+          ? (liveStatuses.get(number) || 'available')
+          : (claimed.has(index) ? 'sold' : 'available');
+        const color = colors[number === 1 ? 'founding' : tileStatus] || colors.available;
+        const col = index % SAMPLE_SIZE;
+        const row = Math.floor(index / SAMPLE_SIZE);
+        for (let dy = 0; dy < 2; dy += 1) {
+          for (let dx = 0; dx < 2; dx += 1) {
+            const offset = (((row * 2 + dy) * size) + (col * 2 + dx)) * 4;
+            minimapBaseImage.data[offset] = color[0];
+            minimapBaseImage.data[offset + 1] = color[1];
+            minimapBaseImage.data[offset + 2] = color[2];
+            minimapBaseImage.data[offset + 3] = 255;
+          }
+        }
+      }
     }
+
+    minimapContext.setTransform(1, 0, 0, 1, 0, 0);
+    minimapContext.putImageData(minimapBaseImage, 0, 0);
 
     const left = Math.max(0, -wallPanX / wallZoom);
     const top = Math.max(0, -wallPanY / wallZoom);
@@ -284,7 +349,7 @@
     applyWallCamera();
   }
 
-  function drawWall() {
+  function renderWall() {
     if (!context) {
       canvas.hidden = true;
       announce('The visual grid is unavailable in this browser. Use the space-number field instead.');
@@ -296,8 +361,6 @@
     const cellHeight = wallBaseHeight / SAMPLE_SIZE;
     const dpr = canvasDpr;
 
-    // Work directly in device pixels. Applying zoom to each tile's screen
-    // rectangle avoids mixing canvas transforms with inverse-snapped world coordinates.
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = '#080d19';
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -312,11 +375,23 @@
     const lastColumn = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldRight / cellWidth));
     const firstRow = Math.max(0, Math.floor(worldTop / cellHeight) - 1);
     const lastRow = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldBottom / cellHeight));
-
-    // A one-CSS-pixel gutter scales with the physical display density.
+    const visualCellSize = Math.min(cellWidth, cellHeight) * wallZoom;
     const gutterPx = Math.max(1, Math.round(dpr));
     const halfGutter = gutterPx / 2;
-    const visualCellSize = Math.min(cellWidth, cellHeight) * wallZoom;
+    const canBatch = typeof Path2D === 'function';
+    const paths = canBatch ? {
+      founding: new Path2D(),
+      sold: new Path2D(),
+      reserved: new Path2D(),
+      available: new Path2D()
+    } : null;
+    const logoDraws = [];
+    const colors = {
+      founding: '#19d3a2',
+      sold: '#7656b8',
+      reserved: '#b77932',
+      available: '#29354d'
+    };
 
     for (let row = firstRow; row <= lastRow; row += 1) {
       for (let column = firstColumn; column <= lastColumn; column += 1) {
@@ -329,8 +404,6 @@
           tileStatus = 'sold';
         }
 
-        // Each shared edge is computed once from the same grid boundary,
-        // then snapped to device pixels so neighbouring tiles cannot drift.
         const screenLeft = (column * cellWidth * wallZoom + wallPanX) * dpr;
         const screenRight = ((column + 1) * cellWidth * wallZoom + wallPanX) * dpr;
         const screenTop = (row * cellHeight * wallZoom + wallPanY) * dpr;
@@ -350,12 +423,14 @@
         const tileY = rawTop + topInset;
         const tileWidth = Math.max(0, rawRight - rawLeft - leftInset - rightInset);
         const tileHeight = Math.max(0, rawBottom - rawTop - topInset - bottomInset);
+        const state = number === 1 ? 'founding' : tileStatus;
 
-        if (number === 1) context.fillStyle = '#19d3a2';
-        else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
-        else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
-        else context.fillStyle = '#29354d';
-        context.fillRect(tileX, tileY, tileWidth, tileHeight);
+        if (canBatch) {
+          paths[state].rect(tileX, tileY, tileWidth, tileHeight);
+        } else {
+          context.fillStyle = colors[state] || colors.available;
+          context.fillRect(tileX, tileY, tileWidth, tileHeight);
+        }
 
         const ad = liveAds.get(number);
         const cachedImage = tileImages.get(number);
@@ -363,15 +438,25 @@
         const imageSize = Math.max(0, Math.min(tileWidth, tileHeight) - imageInset * 2);
 
         if (number === 1 && visualCellSize >= 14 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
-          drawContainedImage(foundingTileLogo, tileX + imageInset, tileY + imageInset, imageSize);
+          logoDraws.push({ image: foundingTileLogo, x: tileX + imageInset, y: tileY + imageInset, size: imageSize });
         } else if (number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url && visualCellSize >= 14) {
           if (cachedImage && cachedImage.state === 'ready') {
-            drawContainedImage(cachedImage.image, tileX + imageInset, tileY + imageInset, imageSize);
+            logoDraws.push({ image: cachedImage.image, x: tileX + imageInset, y: tileY + imageInset, size: imageSize });
           } else if (!cachedImage) {
             loadTileImage(number, ad.ad_image_url);
           }
         }
       }
+    }
+
+    if (canBatch) {
+      for (const state of ['available', 'sold', 'reserved', 'founding']) {
+        context.fillStyle = colors[state];
+        context.fill(paths[state]);
+      }
+    }
+    for (const item of logoDraws) {
+      drawContainedImage(item.image, item.x, item.y, item.size);
     }
 
     function drawMarker(index, color) {
@@ -389,12 +474,32 @@
         Math.max(0, bottom - top - context.lineWidth));
     }
 
-    if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) {
-      drawMarker(selectedIndex, '#67e8f9');
-    }
-    if (document.activeElement === canvas) {
-      drawMarker(focusedIndex, '#fbbf24');
-    }
+    if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) drawMarker(selectedIndex, '#67e8f9');
+    if (document.activeElement === canvas) drawMarker(focusedIndex, '#fbbf24');
+  }
+
+  function scheduleWallFrame(drawCanvas = false, drawMini = false) {
+    wallCanvasDirty = wallCanvasDirty || drawCanvas;
+    wallMinimapDirty = wallMinimapDirty || drawMini;
+    if (wallFrameId) return;
+    wallFrameId = window.requestAnimationFrame(() => {
+      wallFrameId = 0;
+      const renderCanvas = wallCanvasDirty;
+      const renderMini = wallMinimapDirty;
+      wallCanvasDirty = false;
+      wallMinimapDirty = false;
+      if (renderCanvas) renderWall();
+      if (renderMini) renderWallMinimap();
+      if (wallCanvasDirty || wallMinimapDirty) scheduleWallFrame();
+    });
+  }
+
+  function drawWall() {
+    scheduleWallFrame(true, false);
+  }
+
+  function drawWallMinimap() {
+    scheduleWallFrame(false, true);
   }
 
   async function selectSpace(number) {
@@ -410,7 +515,7 @@
     focusedIndex = Math.min(index, TILE_COUNT - 1);
 
     if (number === 1) {
-      announce('PX-000001 is PIXORA’s honorary ChatGPT founding dedication.');
+      announce('PX-000001 is ONE WALL’s honorary ChatGPT founding dedication.');
       openFoundingProfile();
       return false;
     }
@@ -524,7 +629,7 @@
   async function startCheckout() {
     if (!checkoutEnabled) {
       showToast('This space is available, but checkout is not open yet. No reservation or payment has been made.');
-      announce(formatSpaceId(selectedIndex) + ' is available. PIXORA checkout is currently disabled.');
+      announce(formatSpaceId(selectedIndex) + ' is available. ONE WALL checkout is currently disabled.');
       return;
     }
     if (!currentUser) {
@@ -553,7 +658,7 @@
         key: data.key_id,
         amount: data.order.amount,
         currency: data.order.currency,
-        name: 'PIXORA',
+        name: 'ONE WALL',
         description: 'One-time allocation for space ' + spaceNumber,
         order_id: data.order.id,
         prefill: currentUser.email ? { email: currentUser.email } : {},
@@ -567,16 +672,17 @@
             body: response
           });
           if (verificationError || !verification || verification.status !== 'paid') {
-            showToast('Payment needs verification. Do not pay again; contact PIXORA support with your payment reference.');
+            showToast('Payment needs verification. Do not pay again; contact ONE WALL support with your payment reference.');
             announce('Payment submitted. Ownership is not shown until server verification completes.');
             return;
           }
           liveStatuses.set(spaceNumber, 'sold');
+          minimapBaseImage = null;
           selectedLabel.textContent = formatSpaceId(spaceNumber - 1);
           announce('Payment verified. Space ' + spaceNumber + ' is now sold and allocated to your account.');
           drawWall();
           drawWallMinimap();
-          showToast('Payment verified. PIXORA space ' + spaceNumber + ' is allocated to your account.');
+          showToast('Payment verified. ONE WALL space ' + spaceNumber + ' is allocated to your account.');
         }
       });
 
@@ -636,10 +742,10 @@
     const signingUp = mode === 'signup';
     authTitle.textContent = signingUp ? 'Create your account' : 'Sign in';
     authDescription.textContent = signingUp
-      ? 'Create a PIXORA account with your email address.'
-      : 'Sign in to your PIXORA account.';
+      ? 'Create a ONE WALL account with your email address.'
+      : 'Sign in to your ONE WALL account.';
     authSubmit.textContent = signingUp ? 'Create account' : 'Sign in';
-    authModeToggle.textContent = signingUp ? 'Already have an account? Sign in' : 'New to PIXORA? Create an account';
+    authModeToggle.textContent = signingUp ? 'Already have an account? Sign in' : 'New to ONE WALL? Create an account';
     authPassword.autocomplete = signingUp ? 'new-password' : 'current-password';
     authMessage.textContent = '';
   }
@@ -647,7 +753,7 @@
   function updateAuthButton(user) {
     currentUser = user || null;
     authButton.textContent = currentUser ? 'Sign out' : 'Sign in';
-    authButton.setAttribute('aria-label', currentUser ? 'Sign out of PIXORA' : 'Sign in to PIXORA');
+    authButton.setAttribute('aria-label', currentUser ? 'Sign out of ONE WALL' : 'Sign in to ONE WALL');
   }
 
   async function handleAuthSubmit(event) {
@@ -671,7 +777,7 @@
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: PIXORA_SITE_URL }
+          options: { emailRedirectTo: ONE_WALL_SITE_URL }
         });
         if (error) throw error;
         if (data.session) {
@@ -707,6 +813,7 @@
 
     liveStatuses = new Map();
     liveAds = new Map();
+    minimapBaseImage = null;
     for (const page of results) {
       for (const space of page) {
         liveStatuses.set(space.space_number, space.status);
@@ -745,8 +852,8 @@
     drawWall();
     drawWallMinimap();
     announce(hasFullAvailabilityCount
-      ? 'Live PIXORA inventory loaded. ' + availableCount.toLocaleString('en-US') + ' spaces are available across the full wall.'
-      : 'The live PIXORA grid preview is loaded. You can check any space from 1 to 1,000,000.');
+      ? 'Live ONE WALL inventory loaded. ' + availableCount.toLocaleString('en-US') + ' spaces are available across the full wall.'
+      : 'The live ONE WALL grid preview is loaded. You can check any space from 1 to 1,000,000.');
   }
 
   async function initializeBackend() {
@@ -777,7 +884,7 @@
       await loadLiveWall();
     } catch (error) {
       liveMode = false;
-      checkoutNotice.textContent = 'PIXORA could not load live inventory. Refresh the page to retry. Do not treat the offline preview as actual availability.';
+      checkoutNotice.textContent = 'ONE WALL could not load live inventory. Refresh the page to retry. Do not treat the offline preview as actual availability.';
       announce('Live inventory is temporarily unavailable.');
       drawWall();
     }
@@ -790,8 +897,8 @@
     container.appendChild(fragment);
   }
 
-  wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom * 2));
-  wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom / 2));
+  wallZoomIn.addEventListener('click', () => animateWallZoom(wallZoom * 2));
+  wallZoomOut.addEventListener('click', () => animateWallZoom(wallZoom / 2));
   wallZoomReset.addEventListener('click', resetWallCamera);
   wallMinimap.addEventListener('click', jumpToMinimapPoint);
   wallMinimap.addEventListener('keydown', (event) => {

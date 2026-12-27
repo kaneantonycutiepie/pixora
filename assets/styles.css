@@ -167,3 +167,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   border-radius:0!important;
   aspect-ratio:1/1;
 }
+
+/* Keep touch movement responsive without running an idle animation loop. */
+.wall-viewport{contain:layout paint;will-change:contents}
+.wall-viewport #wallCanvas{backface-visibility:hidden}
+.wall-minimap-panel #wallMinimap{image-rendering:pixelated}
+@media(prefers-reduced-motion:reduce){.wall-viewport #wallCanvas{scroll-behavior:auto}}

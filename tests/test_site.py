@@ -59,10 +59,13 @@ def test_static_security_accessibility_and_files():
     assert ".eq('status', 'available')" in js
     assert "The grid previews spaces 1–10,000" in js
     assert ".neq('space_number', 1)" in js
-    assert "PX-000001 is PIXORA’s honorary ChatGPT founding dedication." in js
+    assert "PX-000001 is ONE WALL’s honorary ChatGPT founding dedication." in js
     assert 'id="foundingModal"' in html and 'id="foundingTileOpen"' not in html
     assert 'id="founding-dedication"' not in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
+    assert '<title>ONE WALL — One wall. One world.</title>' in html
+    assert 'ONE <span>WALL</span>' in html
+    assert 'PIXORA' not in html
     assert "border-radius:0;cursor:crosshair" in css
     for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
@@ -77,8 +80,14 @@ def test_browser_100_selections_and_edge_validation(browser):
         canvas = page.locator("#wallCanvas")
         page.wait_for_function("document.getElementById('wallCanvas')?.dataset.foundingLogoLoaded === 'true'")
         assert page.locator("#wallZoomLabel").inner_text() == "100%"
-        for _ in range(7):
+        expected_zooms = [2, 4, 8, 16, 32, 64, 100]
+        for expected_zoom in expected_zooms:
             page.locator("#wallZoomIn").click()
+            page.wait_for_function(
+                "(expected) => Math.abs(Number(document.getElementById('wallCanvas').dataset.zoom) - expected) < 0.001",
+                arg=expected_zoom,
+                timeout=1500
+            )
         assert page.locator("#wallZoomLabel").inner_text() == "10000%"
         assert canvas.evaluate("el => el.dataset.zoom") == "100"
         assert canvas.evaluate("el => getComputedStyle(el).transform") == "none"

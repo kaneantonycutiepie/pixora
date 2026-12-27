@@ -234,18 +234,83 @@
     }
   }
 
+  async function startCheckout() {
+    if (!checkoutEnabled) {
+      showToast('This space is available, but checkout is not open yet. No reservation or payment has been made.');
+      announce(formatSpaceId(selectedIndex) + ' is available. PIXORA checkout is currently disabled.');
+      return;
+    }
+    if (!currentUser) {
+      showToast('Sign in to continue with this space.');
+      setAuthMode('signin');
+      openAuthDialog();
+      return;
+    }
+    if (typeof window.Razorpay !== 'function') {
+      showToast('Secure checkout could not load. Refresh the page and try again.');
+      return;
+    }
+
+    const spaceNumber = selectedIndex + 1;
+    requestButton.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.functions.invoke('create-payment-order', {
+        body: { space_number: spaceNumber }
+      });
+      if (error || !data || !data.order || !data.key_id) {
+        const message = error && error.message ? error.message : (data && data.error) || 'Could not start checkout.';
+        throw new Error(message);
+      }
+
+      const checkout = new window.Razorpay({
+        key: data.key_id,
+        amount: data.order.amount,
+        currency: data.order.currency,
+        name: 'PIXORA',
+        description: 'One-time allocation for space ' + spaceNumber,
+        order_id: data.order.id,
+        prefill: currentUser.email ? { email: currentUser.email } : {},
+        theme: { color: '#8b5cf6' },
+        modal: {
+          ondismiss: () => showToast('Checkout closed. Any temporary hold will expire automatically.')
+        },
+        handler: async (response) => {
+          showToast('Verifying payment securely…');
+          const { data: verification, error: verificationError } = await supabaseClient.functions.invoke('verify-payment', {
+            body: response
+          });
+          if (verificationError || !verification || verification.status !== 'paid') {
+            showToast('Payment needs verification. Do not pay again; contact PIXORA support with your payment reference.');
+            announce('Payment submitted. Ownership is not shown until server verification completes.');
+            return;
+          }
+          liveStatuses.set(spaceNumber, 'sold');
+          selectedLabel.textContent = formatSpaceId(spaceNumber - 1);
+          announce('Payment verified. Space ' + spaceNumber + ' is now sold and allocated to your account.');
+          drawWall();
+          showToast('Payment verified. PIXORA space ' + spaceNumber + ' is allocated to your account.');
+        }
+      });
+
+      checkout.on('payment.failed', (event) => {
+        const description = event && event.error && event.error.description;
+        showToast(description || 'Payment was not completed. Your space hold will expire automatically.');
+      });
+      checkout.open();
+    } catch (error) {
+      showToast(error && error.message ? error.message : 'Checkout could not be started. Please try again.');
+    } finally {
+      requestButton.disabled = false;
+    }
+  }
+
   function openRequestDialog() {
     if (selectedIndex < 0) {
       showToast('Select an available space first.');
       return;
     }
     if (liveMode) {
-      if (!checkoutEnabled) {
-        showToast('This space is available, but checkout is not open yet. No reservation or payment has been made.');
-        announce(formatSpaceId(selectedIndex) + ' is available. PIXORA checkout is currently disabled.');
-        return;
-      }
-      showToast('Checkout is not yet connected to a verified payment provider.');
+      void startCheckout();
       return;
     }
     requestPreviousFocus = document.activeElement;

@@ -38,6 +38,7 @@ def load_site(page):
     html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
     html = re.sub(r'<link rel="stylesheet" href="assets/styles.css[^"]*">', f"<style>{css}</style>", html)
     html = re.sub(r'<script src="assets/app.js[^"]*" defer></script>', "", html)
+    html = re.sub(r'<script src="assets/games.js[^"]*" defer></script>', "", html)
     page.set_content(html.replace("</body>", f"<script>{js}</script><script>{games_js}</script></body>"), wait_until="load")
 
 

@@ -433,13 +433,26 @@
       checkoutEnabled = config.checkout_enabled;
     }
 
+    const { count: availableCount, error: availabilityError } = await supabaseClient
+      .from('spaces')
+      .select('space_number', { count: 'exact', head: true })
+      .eq('status', 'available');
+    const hasFullAvailabilityCount = !availabilityError && Number.isInteger(availableCount);
+
     liveMode = true;
-    const available = Array.from(liveStatuses.values()).filter((value) => value === 'available').length;
-    checkoutNotice.textContent = checkoutEnabled
-      ? 'Checkout is enabled. Select an available space to continue.'
-      : 'Live inventory connected: ' + available.toLocaleString('en-US') + ' of ' + TOTAL_SPACES.toLocaleString('en-US') + ' spaces are available. Checkout is not open yet; no payment can be made.';
+    if (checkoutEnabled) {
+      checkoutNotice.textContent = hasFullAvailabilityCount
+        ? 'Checkout is enabled. ' + availableCount.toLocaleString('en-US') + ' of ' + TOTAL_SPACES.toLocaleString('en-US') + ' spaces are available. The visible grid previews spaces 1–10,000; use the number checker to inspect any space.'
+        : 'Checkout is enabled. The visible grid previews spaces 1–10,000; use the number checker to inspect any space from 1 to 1,000,000.';
+    } else if (hasFullAvailabilityCount) {
+      checkoutNotice.textContent = 'Live inventory connected: ' + availableCount.toLocaleString('en-US') + ' of ' + TOTAL_SPACES.toLocaleString('en-US') + ' spaces are available. The grid previews spaces 1–10,000; use the number checker to inspect any space. Checkout is not open yet; no payment can be made.';
+    } else {
+      checkoutNotice.textContent = 'The live grid preview loaded for spaces 1–10,000. Use the number checker to inspect any space from 1 to 1,000,000. The full availability total is temporarily unavailable. Checkout is not open yet; no payment can be made.';
+    }
     drawWall();
-    announce('Live PIXORA inventory loaded. ' + available.toLocaleString('en-US') + ' spaces are available.');
+    announce(hasFullAvailabilityCount
+      ? 'Live PIXORA inventory loaded. ' + availableCount.toLocaleString('en-US') + ' spaces are available across the full wall.'
+      : 'The live PIXORA grid preview is loaded. You can check any space from 1 to 1,000,000.');
   }
 
   async function initializeBackend() {

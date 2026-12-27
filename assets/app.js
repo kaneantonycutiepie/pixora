@@ -248,9 +248,9 @@
           loadTileImage(number, ad.ad_image_url);
         }
       }
-      if (wallZoom >= 1.6 && number === 1 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
-        const logoSize = cellSize - 4;
-        drawContainedImage(foundingTileLogo, x + 2, y + 2, logoSize);
+      if (number === 1 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
+        const logoSize = cellSize - 2;
+        drawContainedImage(foundingTileLogo, x + 1, y + 1, logoSize);
       }
     }
 

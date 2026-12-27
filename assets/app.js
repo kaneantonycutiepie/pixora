@@ -49,6 +49,13 @@
   const authSubmit = document.getElementById('authSubmit');
   const authModeToggle = document.getElementById('authModeToggle');
   const authMessage = document.getElementById('authMessage');
+  const authResend = document.getElementById('authResend');
+  let pendingConfirmationEmail = '';
+  let authResendCooldownUntil = 0;
+  let authResendCooldownTimer = null;
+  const authCallbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const authCallbackError = authCallbackParams.get('error_description') || authCallbackParams.get('error');
+  const authCallbackType = authCallbackParams.get('type');
   const checkoutNotice = document.getElementById('checkoutNotice');
   const foundingModal = document.getElementById('foundingModal');
   const foundingDialog = foundingModal.querySelector('.dialog');
@@ -748,17 +755,67 @@
     authModeToggle.textContent = signingUp ? 'Already have an account? Sign in' : 'New to ONE WALL? Create an account';
     authPassword.autocomplete = signingUp ? 'new-password' : 'current-password';
     authMessage.textContent = '';
+    authResend.hidden = !pendingConfirmationEmail;
   }
 
-  function updateAuthButton(user) {
-    currentUser = user || null;
-    authButton.textContent = currentUser ? 'Sign out' : 'Sign in';
-    authButton.setAttribute('aria-label', currentUser ? 'Sign out of ONE WALL' : 'Sign in to ONE WALL');
+  function startAuthResendCooldown(seconds = 60) {
+    authResendCooldownUntil = Date.now() + seconds * 1000;
+    authResend.disabled = true;
+    if (authResendCooldownTimer) window.clearTimeout(authResendCooldownTimer);
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((authResendCooldownUntil - Date.now()) / 1000));
+      if (remaining > 0) {
+        authResend.textContent = 'Resend available in ' + remaining + 's';
+        authResendCooldownTimer = window.setTimeout(update, 1000);
+      } else {
+        authResend.disabled = false;
+        authResend.textContent = 'Resend confirmation email';
+        authResendCooldownTimer = null;
+      }
+    };
+    update();
+  }
+
+  async function resendSignupConfirmation() {
+    const email = (pendingConfirmationEmail || authEmail.value).trim();
+    if (!email) {
+      authMessage.textContent = 'Enter your email address first.';
+      authEmail.focus();
+      return;
+    }
+    if (Date.now() < authResendCooldownUntil) {
+      const remaining = Math.ceil((authResendCooldownUntil - Date.now()) / 1000);
+      authMessage.textContent = 'Please wait ' + remaining + ' seconds before requesting another email.';
+      return;
+    }
+
+    authResend.disabled = true;
+    authMessage.textContent = 'Sending a fresh confirmation email…';
+    try {
+      const { error } = await supabaseClient.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: ONE_WALL_SITE_URL }
+      });
+      if (error) throw error;
+      pendingConfirmationEmail = email;
+      authMessage.textContent = 'A fresh confirmation email has been sent. Use the newest email only, and open its link once.';
+      startAuthResendCooldown(60);
+    } catch (error) {
+      const message = error && error.message ? error.message : 'Could not resend the confirmation email.';
+      authMessage.textContent = /rate limit|after \d+ seconds|too many/i.test(message)
+        ? 'Supabase is temporarily limiting confirmation emails. Wait 60 seconds, then try once.'
+        : message;
+      if (!authResendCooldownTimer) authResend.disabled = false;
+    }
   }
 
   async function handleAuthSubmit(event) {
     event.preventDefault();
-    if (!supabaseClient) return;
+    if (!supabaseClient) {
+      authMessage.textContent = 'Account service is not connected. Refresh the page and try again.';
+      return;
+    }
     const email = authEmail.value.trim();
     const password = authPassword.value;
     if (!email || !password) {
@@ -781,14 +838,31 @@
         });
         if (error) throw error;
         if (data.session) {
+          pendingConfirmationEmail = '';
+          authResend.hidden = true;
           authMessage.textContent = 'Your account is ready. You are signed in.';
         } else {
-          authMessage.textContent = 'Check your email for the confirmation link to finish creating your account.';
+          pendingConfirmationEmail = email;
+          authResend.hidden = false;
+          authMessage.textContent = 'Check your inbox for the confirmation email. Open the newest link once. If it has expired, use Resend confirmation email below.';
+          startAuthResendCooldown(60);
         }
       } else {
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          if (/email not confirmed/i.test(error.message || '') || error.code === 'email_not_confirmed') {
+            pendingConfirmationEmail = email;
+            authResend.hidden = false;
+            authMessage.textContent = 'This account still needs email confirmation. Request a fresh link below.';
+            startAuthResendCooldown(60);
+            return;
+          }
+          throw error;
+        }
+        pendingConfirmationEmail = '';
+        authResend.hidden = true;
         authMessage.textContent = 'You are signed in.';
+        updateAuthButton(data.user);
       }
     } catch (error) {
       authMessage.textContent = error && error.message ? error.message : 'Account action failed. Please try again.';
@@ -875,16 +949,44 @@
         }
       });
 
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        updateAuthButton(session ? session.user : null);
+        if (event === 'SIGNED_IN' && session && authCallbackType === 'signup') {
+          authMessage.textContent = 'Email confirmed successfully. Your ONE WALL account is ready.';
+          authResend.hidden = true;
+          pendingConfirmationEmail = '';
+          const cleanUrl = window.location.pathname + window.location.search;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      });
+
       const { data } = await supabaseClient.auth.getSession();
       updateAuthButton(data && data.session ? data.session.user : null);
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
-        updateAuthButton(session ? session.user : null);
-      });
+      if (authCallbackError) {
+        setAuthMode('signin');
+        openAuthDialog();
+        authMessage.textContent = /expired|invalid|token.*not found/i.test(authCallbackError)
+          ? 'This confirmation link has already been used or expired. Sign in if you already confirmed your email, or request a fresh link once.'
+          : 'Email confirmation did not complete: ' + authCallbackError;
+        const cleanUrl = window.location.pathname + window.location.search;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } else if (authCallbackType === 'signup' && data && data.session) {
+        setAuthMode('signin');
+        openAuthDialog();
+        authMessage.textContent = 'Email confirmed successfully. Your ONE WALL account is ready.';
+        const cleanUrl = window.location.pathname + window.location.search;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
 
       await loadLiveWall();
     } catch (error) {
       liveMode = false;
       checkoutNotice.textContent = 'ONE WALL could not load live inventory. Refresh the page to retry. Do not treat the offline preview as actual availability.';
+      if (authCallbackError) {
+        setAuthMode('signin');
+        openAuthDialog();
+        authMessage.textContent = 'The confirmation page loaded, but the account service could not connect. Check your connection and open ONE WALL again.';
+      }
       announce('Live inventory is temporarily unavailable.');
       drawWall();
     }
@@ -1056,6 +1158,7 @@
     setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
   });
   authForm.addEventListener('submit', handleAuthSubmit);
+  authResend.addEventListener('click', resendSignupConfirmation);
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !requestModal.hidden) closeRequestDialog();

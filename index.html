@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="assets/styles.css?v=20261228-one-wall-luxury">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-  <script src="assets/app.js?v=20261228-one-wall-luxury" defer></script>
+  <script src="assets/app.js?v=20261228-auth-flow-fix" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -183,6 +183,7 @@
         <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" required>
         <button class="button button-primary full-width" id="authSubmit" type="submit">Sign in</button>
       </form>
+      <button class="button button-quiet full-width" id="authResend" type="button" hidden>Resend confirmation email</button>
       <button class="button button-quiet full-width auth-toggle" id="authModeToggle" type="button">New to ONE WALL? Create an account</button>
       <p class="field-help" id="authMessage" role="status" aria-live="polite"></p>
     </section>

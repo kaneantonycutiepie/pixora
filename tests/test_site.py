@@ -61,6 +61,11 @@ def test_static_security_accessibility_and_files():
     assert ".neq('space_number', 1)" in js
     assert "PX-000001 is ONE WALL’s honorary ChatGPT founding dedication." in js
     assert 'id="foundingModal"' in html and 'id="foundingTileOpen"' not in html
+    assert 'id="authResend"' in html
+    assert "supabaseClient.auth.resend" in js
+    assert "authCallbackError" in js
+    assert "emailRedirectTo: ONE_WALL_SITE_URL" in js
+
     assert 'id="founding-dedication"' not in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
     assert '<title>ONE WALL — One wall. One world.</title>' in html

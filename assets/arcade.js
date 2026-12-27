@@ -306,7 +306,7 @@
     const board=el('div','board ttt-board');
     s.board.forEach((v,i)=>{
       const cell=btn(v===1?'×':v===2?'○':'','ttt-cell'+(v===2?' mark-two':''),()=>{if(localIndex()+1===s.turn)act({kind:'mark',index:i});});
-      cell.disabled=Boolean(v)||s.finished||localIndex()!==s.turn;board.append(cell);
+      cell.disabled=Boolean(v)||s.finished||localIndex()+1!==s.turn;board.append(cell);
     });
     wrap.append(board);stage.append(wrap);
   }

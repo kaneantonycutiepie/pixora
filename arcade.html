@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0d">
+  <meta name="description" content="ONE WALL Arcade — five free online games. Create a room, invite a friend and play live.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; style-src-attr 'none'; script-src 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; connect-src 'self' https://yjyxsvaaegachmiddtqx.supabase.co wss://yjyxsvaaegachmiddtqx.supabase.co; form-action 'self'">
+  <title>ONE WALL ARCADE — Play together.</title>
+  <link rel="stylesheet" href="assets/arcade.css?v=20261228-arcade-luxe-2">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+  <script src="assets/arcade.js?v=20261228-arcade-luxe-2" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to games</a>
+  <header class="arcade-header">
+    <a class="brand" href="index.html" aria-label="ONE WALL home">ONE <span>WALL</span><i>ARCADE</i></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Back to ONE WALL</a>
+      <a href="index.html#explore">Buy spaces</a>
+      <a class="active" href="arcade.html">Games <span>FREE</span></a>
+    </nav>
+    <span class="online-indicator"><i></i> LIVE PLAY</span>
+  </header>
+
+  <main id="main" class="arcade-main">
+    <section class="arcade-hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> THE ONE WALL SOCIAL CLUB</p>
+        <h1>Play together.<br><em>Win in style.</em></h1>
+        <p class="hero-subtitle">Five competitive games. One invite code. Real-time matches with friends anywhere. Always free to play.</p>
+        <div class="hero-actions">
+          <a class="gold-button" href="#game-library">Explore games <span>↓</span></a>
+          <span class="hero-note">NO DOWNLOADS · NO PAYWALLS</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="Abstract gold arcade artwork">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-core"><span>OW</span><i>✦</i></div>
+        <div class="art-label label-top">PLAYER ONE</div>
+        <div class="art-label label-bottom">PLAYER TWO · CONNECTED</div>
+      </div>
+    </section>
+
+    <section class="player-bar" aria-label="Player settings">
+      <div class="player-intro"><span class="player-avatar">✦</span><div><strong>Your arcade identity</strong><small>Guest play · Profiles are optional</small></div></div>
+      <label class="name-field" for="playerName"><span>DISPLAY NAME</span><input id="playerName" maxlength="18" autocomplete="nickname" placeholder="Choose a nickname" value="Guest Player"></label>
+      <div class="player-benefit"><i></i> No sign-in required</div>
+    </section>
+
+    <section class="section-heading" id="game-library">
+      <div><p class="eyebrow">THE GAME LIBRARY · 01—05</p><h2>Choose your arena.</h2><p>Every game supports live online rooms. Create a room and share its code, or join a friend's match.</p></div>
+      <span class="library-count">05 GAMES <b>·</b> 100% FREE</span>
+    </section>
+
+    <section class="join-panel" aria-labelledby="join-title">
+      <div class="join-copy"><span class="join-icon">↗</span><div><h3 id="join-title">Already have an invite?</h3><p>Enter the room code your friend shared.</p></div></div>
+      <form id="joinRoomForm" class="join-controls">
+        <label class="sr-only" for="joinGame">Choose the game to join</label>
+        <select id="joinGame" required>
+          <option value="reaction">Reflex Royale</option>
+          <option value="connect4">Connect Four</option>
+          <option value="tictactoe">Neon Tic-Tac-Toe</option>
+          <option value="wordblitz">Word Blitz</option>
+          <option value="memory">Memory Sprint</option>
+        </select>
+        <label class="sr-only" for="roomCode">Invite code</label>
+        <input id="roomCode" maxlength="12" autocomplete="off" placeholder="ROOM CODE" required>
+        <button class="gold-button" type="submit">Join room <span>→</span></button>
+      </form>
+      <p id="joinMessage" class="join-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="game-library" aria-label="Online games">
+      <article class="game-tile feature-tile">
+        <div class="tile-art art-reflex"><div class="reflex-ring"><span>GO</span></div><i class="spark spark-a">✦</i><i class="spark spark-b">✧</i></div>
+        <div class="tile-content"><div class="tile-meta"><span>01 / HEAD-TO-HEAD</span><b>FEATURED</b></div><h3>Reflex Royale</h3><p>Five rounds. Random cues. False-start penalties. Beat your rival with lightning-fast reactions.</p><div class="tile-footer"><span>2 PLAYERS <i>·</i> 3 MIN</span><button class="text-button" data-create-game="reaction" type="button">Create room <span>↗</span></button></div></div>
+      </article>
+      <article class="game-tile">
+        <div class="tile-art art-connect"><div class="connect-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="tile-content"><div class="tile-meta"><span>02 / STRATEGY</span><b>LIVE</b></div><h3>Connect Four</h3><p>Think ahead, control the board and connect four before your opponent.</p><div class="tile-footer"><span>2 PLAYERS <i>·</i> 5 MIN</span><button class="text-button" data-create-game="connect4" type="button">Create room <span>↗</span></button></div></div>
+      </article>
+      <article class="game-tile">
+        <div class="tile-art art-tic"><div class="tic-grid"><span>×</span><span>○</span><span></span><span></span><span>×</span><span></span><span>○</span><span></span><span>×</span></div></div>
+        <div class="tile-content"><div class="tile-meta"><span>03 / QUICK THINKING</span><b>LIVE</b></div><h3>Neon Tic-Tac-Toe</h3><p>A classic face-off with a premium neon board. Outsmart your opponent in a best-of series.</p><div class="tile-footer"><span>2 PLAYERS <i>·</i> 2 MIN</span><button class="text-button" data-create-game="tictactoe" type="button">Create room <span>↗</span></button></div></div>
+      </article>
+      <article class="game-tile">
+        <div class="tile-art art-word"><span class="letter">W</span><span class="letter">O</span><span class="letter">R</span><span class="letter">D</span><span class="letter">!</span></div>
+        <div class="tile-content"><div class="tile-meta"><span>04 / BRAIN RACE</span><b>LIVE</b></div><h3>Word Blitz</h3><p>Decode scrambled words, solve the clue and steal points before the other player.</p><div class="tile-footer"><span>2 PLAYERS <i>·</i> 4 MIN</span><button class="text-button" data-create-game="wordblitz" type="button">Create room <span>↗</span></button></div></div>
+      </article>
+      <article class="game-tile">
+        <div class="tile-art art-memory"><span>?</span><span>✦</span><span>?</span><span>◆</span><span>?</span><span>✦</span><span>◆</span><span>?</span><span>✧</span></div>
+        <div class="tile-content"><div class="tile-meta"><span>05 / MEMORY RACE</span><b>LIVE</b></div><h3>Memory Sprint</h3><p>Flip, remember and clear the same deck. Finish first with the fewest moves to win.</p><div class="tile-footer"><span>2 PLAYERS <i>·</i> 3 MIN</span><button class="text-button" data-create-game="memory" type="button">Create room <span>↗</span></button></div></div>
+      </article>
+    </section>
+
+    <section id="matchPanel" class="match-panel" hidden aria-labelledby="matchTitle">
+      <div class="match-topbar"><div><p class="eyebrow">LIVE MATCH ROOM</p><h2 id="matchTitle">Your arena</h2></div><button id="leaveRoom" class="quiet-button" type="button">Leave match ×</button></div>
+      <div class="room-strip"><div><span class="room-label">INVITE CODE</span><strong id="roomCodeDisplay">—</strong></div><button id="copyRoomCode" class="copy-button" type="button">Copy code</button><span id="roomStatus" role="status" aria-live="polite">Connecting…</span></div>
+      <div class="versus-row"><div class="versus-player"><span class="versus-avatar">1</span><div><strong id="playerOneName">Player One</strong><small>YOU · HOST</small></div></div><span class="versus-mark">VS</span><div class="versus-player right-player"><span class="versus-avatar">2</span><div><strong id="playerTwoName">Waiting for player</strong><small id="playerTwoLabel">INVITE A FRIEND</small></div></div></div>
+      <div id="gameStage" class="game-stage" aria-live="polite"></div>
+    </section>
+
+    <section class="support-strip">
+      <div><p class="eyebrow">OPTIONAL · NEVER PAY TO WIN</p><h2>Keep the arcade free.</h2><p>A future $1 one-time supporter pass may add profile cosmetics and themes. All games remain free, with no subscriptions and no gameplay advantages.</p></div>
+      <div class="support-price"><strong>$1</strong><span>ONE-TIME · COMING SOON</span></div>
+    </section>
+    <footer class="arcade-footer"><a class="brand" href="index.html">ONE <span>WALL</span><i>ARCADE</i></a><p>Good games. Good company. No paywalls.</p><a href="index.html">Return to ONE WALL ↑</a></footer>
+  </main>
+</body>
+</html>

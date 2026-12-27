@@ -486,3 +486,181 @@ h2{
 @media(prefers-reduced-motion:reduce){
   .button,.feature-card{transition:none}
 }
+
+
+/* Professional information menu and visible authenticated-account state. */
+.site-header{
+  position:relative;
+  z-index:20;
+  gap:18px;
+}
+.site-header nav{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.info-menu{position:relative;z-index:25}
+.info-menu>summary{
+  list-style:none;
+  cursor:pointer;
+  user-select:none;
+  white-space:nowrap;
+}
+.info-menu>summary::-webkit-details-marker{display:none}
+.info-menu>summary span{color:#d9ba7e;font-size:15px;margin-left:4px}
+.info-menu-panel{
+  position:absolute;
+  top:calc(100% + 11px);
+  right:0;
+  z-index:50;
+  display:none;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px;
+  width:min(360px,calc(100vw - 36px));
+  padding:14px;
+  border:1px solid rgba(215,183,122,.3);
+  border-radius:16px;
+  background:linear-gradient(145deg,#1c1c26,#10121a);
+  box-shadow:0 20px 60px rgba(0,0,0,.48);
+}
+.info-menu[open] .info-menu-panel{display:grid}
+.info-menu-heading{
+  grid-column:1/-1;
+  margin:2px 8px 8px;
+  color:#d9ba7e;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.18em;
+}
+.info-menu-panel a{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:39px;
+  padding:8px;
+  border:1px solid transparent;
+  border-radius:9px;
+  color:#eee8dc;
+  font-size:12px;
+  line-height:1.3;
+  text-decoration:none;
+}
+.info-menu-panel a:hover,
+.info-menu-panel a:focus-visible{
+  border-color:rgba(215,183,122,.28);
+  background:rgba(215,183,122,.09);
+  text-decoration:none;
+}
+.info-menu-panel a span{
+  color:#d9ba7e;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.08em;
+}
+.auth-controls{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.account-status{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  max-width:210px;
+  min-width:0;
+  padding:8px 10px;
+  border:1px solid rgba(111,178,135,.3);
+  border-radius:999px;
+  background:rgba(67,130,91,.1);
+  color:#d5eadb;
+  font-size:11px;
+  font-weight:650;
+}
+.account-status[hidden]{display:none}
+.account-status>span:last-child{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.account-status-dot{
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border-radius:50%;
+  background:#79c995;
+  box-shadow:0 0 0 3px rgba(121,201,149,.13);
+}
+.information-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px;
+  margin-top:25px;
+}
+.information-card{
+  min-width:0;
+  padding:19px;
+  border:1px solid rgba(215,183,122,.19);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(24,26,36,.94),rgba(13,15,22,.96));
+  scroll-margin-top:24px;
+}
+.information-number{
+  color:#d9ba7e;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.15em;
+}
+.information-card h3{
+  margin:9px 0 5px;
+  color:#f3eadb;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:20px;
+  font-weight:600;
+}
+.information-card p{
+  margin:0;
+  color:#aaa5b1;
+  font-size:13px;
+  line-height:1.75;
+}
+.information-note{
+  margin-top:15px;
+  padding:17px 19px;
+  border:1px solid rgba(215,183,122,.24);
+  border-left:3px solid #d7b77a;
+  border-radius:12px;
+  background:rgba(215,183,122,.07);
+}
+.information-note strong{color:#f2e2c2;font-size:13px}
+.information-note p{margin:4px 0 0;color:#b9b2a7;font-size:12px;line-height:1.7}
+@media(max-width:760px){
+  .information-grid{grid-template-columns:1fr 1fr}
+  .info-menu-panel{left:0;right:auto}
+  .account-status{max-width:145px}
+}
+@media(max-width:520px){
+  .site-header nav{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:center;
+    gap:9px;
+  }
+  .site-header nav .button{
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    padding:10px 8px;
+    white-space:nowrap;
+    font-size:13px;
+  }
+  .info-menu{min-width:0}
+  .info-menu>summary{justify-content:center}
+  .info-menu-panel{width:min(350px,calc(100vw - 24px));padding:10px;gap:2px}
+  .info-menu-panel a{min-height:42px;padding:7px 6px;font-size:11px}
+  .auth-controls{gap:5px;min-width:0}
+  .account-status{max-width:92px;padding:7px 6px;font-size:9px;gap:5px}
+  .auth-controls .button{padding-inline:7px!important;font-size:12px!important}
+  .information-grid{grid-template-columns:1fr}
+  .information-card{padding:16px}
+}
+@media(max-width:360px){
+  .site-header nav .button{font-size:11px;padding-inline:5px}
+  .account-status{max-width:78px;font-size:8px}
+  .auth-controls .button{font-size:11px!important}
+}

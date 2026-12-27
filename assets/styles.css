@@ -95,3 +95,8 @@ h2{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.04em;margin:8
 .founding-quote{margin:16px 0;padding:15px;border:1px solid #236c63;border-radius:13px;background:#102b31;font-size:16px;font-weight:750}
 .founding-profile .dialog-description{margin:0 0 16px}
 .founding-profile .button{margin-top:4px}
+
+.ad-profile-dialog{text-align:center}
+.ad-profile-image{display:block;width:min(180px,70%);max-height:180px;object-fit:contain;margin:18px auto;border-radius:14px;background:#080d19;border:1px solid var(--line);padding:8px}
+.ad-profile-dialog h2{clear:both;margin:12px 0 4px;overflow-wrap:anywhere}
+.ad-profile-dialog .button[hidden],.ad-profile-image[hidden]{display:none}

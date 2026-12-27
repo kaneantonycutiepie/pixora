@@ -34,12 +34,10 @@ def load_site(page):
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
     js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
-    games_js = (ROOT / "assets/games.js").read_text(encoding="utf-8")
     html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
     html = re.sub(r'<link rel="stylesheet" href="assets/styles.css[^"]*">', f"<style>{css}</style>", html)
     html = re.sub(r'<script src="assets/app.js[^"]*" defer></script>', "", html)
-    html = re.sub(r'<script src="assets/games.js[^"]*" defer></script>', "", html)
-    page.set_content(html.replace("</body>", f"<script>{js}</script><script>{games_js}</script></body>"), wait_until="load")
+    page.set_content(html.replace("</body>", f"<script>{js}</script></body>"), wait_until="load")
 
 
 def test_static_security_accessibility_and_files():
@@ -79,18 +77,26 @@ def test_static_security_accessibility_and_files():
     assert "Signed in successfully. Welcome to ONE WALL." in js
     assert "persistSession: true" in js
     assert 'href="#explore">Buy spaces</a>' in html
-    assert 'href="#games">Games' in html
+    assert 'href="arcade.html">Games' in html
     assert 'id="games"' in html and 'id="games-title"' in html
-    assert "Every core game is free" in html
-    assert "Lifetime Supporter Pass" in html
-    assert "Support the arcade for $1" in html
-    assert "No recurring billing" in html
-    assert 'id="gamePassButton"' in html and 'disabled' in html
-    assert 'src="assets/games.js?' in html
-    assert "innerHTML" not in games_js and "eval(" not in games_js and "localStorage" not in games_js
-    for game_id in ("pixelBattleBoard", "treasureBoard", "dailyPuzzlePrompt", "territoryBoard", "memoryBoard", "reactionButton"):
-        assert f'id="{game_id}"' in html
-    assert "First to 13 tiles wins" in html and "All core games stay free" in html
+    assert "five online games" in html
+    assert 'src="assets/games.js?' not in html
+    assert 'id="authButton"' in html
+    assert "Support the arcade" in html
+    arcade_html = (ROOT / "arcade.html").read_text(encoding="utf-8")
+    arcade_js = (ROOT / "assets/arcade.js").read_text(encoding="utf-8")
+    arcade_css = (ROOT / "assets/arcade.css").read_text(encoding="utf-8")
+    arcade_csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', arcade_html)
+    assert arcade_csp and "wss://yjyxsvaaegachmiddtqx.supabase.co" in arcade_csp.group(1)
+    assert all(name in arcade_html for name in ("Reflex Royale", "Connect Four", "Neon Tic-Tac-Toe", "Word Blitz", "Memory Sprint"))
+    assert arcade_html.count('data-create-game=') == 5
+    assert 'id="playerName"' in arcade_html and 'id="joinRoomForm"' in arcade_html
+    assert "onewall-arcade:" in arcade_js and "crypto.getRandomValues" in arcade_js
+    assert "private:false" in arcade_js and "broadcast" in arcade_js
+    assert "innerHTML" not in arcade_js and "eval(" not in arcade_js and "localStorage" not in arcade_js
+    assert "false-start" in arcade_js and "rounds:5" in arcade_js
+    assert "Supporter" in arcade_html and "No paywalls" in arcade_html
+    assert "prefers-reduced-motion" in arcade_css
 
     assert 'id="founding-dedication"' not in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
@@ -98,7 +104,7 @@ def test_static_security_accessibility_and_files():
     assert 'ONE <span>WALL</span>' in html
     assert 'PIXORA' not in html
     assert "border-radius:0;cursor:crosshair" in css
-    for path in ("index.html", "assets/app.js", "assets/games.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
+    for path in ("index.html", "arcade.html", "assets/app.js", "assets/arcade.js", "assets/arcade.css", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
 
 
@@ -280,53 +286,89 @@ def test_csp_blocks_inline_script(browser):
 
 def test_games_are_free_accessible_and_playable(browser):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
-    errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
     try:
         load_site(page)
-        assert page.locator('a.nav-primary-link[href="#explore"]').inner_text().startswith("Buy spaces")
-        assert page.locator('a[href="#games"]').is_visible()
+        assert page.locator('a.nav-primary-link[href="arcade.html"]').inner_text().startswith("Games")
         assert page.locator("#games").is_visible()
-        assert page.locator("#gamePassButton").is_disabled()
-        assert "free" in page.locator("#games").inner_text().lower()
-
-        pixel = page.locator("#pixelBattleBoard button")
-        assert pixel.count() == 25
-        pixel.nth(0).click()
-        pixel.nth(1).click()
-        assert page.locator("#pixelP1Score").inner_text() == "1"
-        assert page.locator("#pixelP2Score").inner_text() == "1"
-        page.locator("#pixelBattleReset").click()
-        assert page.locator("#pixelP1Score").inner_text() == "0"
-        assert page.locator("#pixelBattleBoard button").count() == 25
-
-        treasure = page.locator("#treasureBoard button")
-        assert treasure.count() == 25
-        treasure.nth(0).click()
-        assert page.locator("#treasureTries").inner_text() == "7"
-
-        assert page.locator("#dailyPuzzleOptions button").count() == 3
-        page.locator("#dailyPuzzleOptions button").nth(0).click()
-        assert page.locator("#dailyPuzzleStatus").inner_text() != ""
-
-        territory = page.locator("#territoryBoard button")
-        assert territory.count() == 36
-        territory.nth(1).click()
-        assert page.locator("#territoryP1Score").inner_text() == "2"
-        territory.nth(34).click()
-        assert page.locator("#territoryP2Score").inner_text() == "2"
-        page.locator("#territoryReset").click()
-        assert page.locator("#territoryP1Score").inner_text() == "1"
-
-        memory = page.locator("#memoryBoard button")
-        assert memory.count() == 16
-        memory.nth(0).click()
-        memory.nth(1).click()
-        page.wait_for_timeout(800)
-        assert "turns" in page.locator("#memoryStatus").inner_text()
-
-        assert page.locator("#reactionButton").is_visible()
-        assert page.locator("#reactionLight").is_visible()
-        assert not errors, errors
+        assert "five online games" in page.locator("#games").inner_text().lower()
+        assert page.locator("#authButton").is_visible()
+        assert page.locator("#explore").is_visible()
+        assert not page.locator("#games").locator("button").count()
     finally:
         page.close()
+
+
+REALTIME_MOCK = """
+window.supabase = {
+  createClient: function () {
+    return {
+      channel: function (topic) {
+        var listener = null;
+        var bus = new BroadcastChannel(topic);
+        var channel = {
+          on: function (_kind, config, callback) {
+            if (config && config.event === "arcade") listener = callback;
+            return channel;
+          },
+          subscribe: function (callback) {
+            bus.onmessage = function (event) { if (listener) listener({payload: event.data}); };
+            callback("SUBSCRIBED");
+            channel.bus = bus;
+            return channel;
+          },
+          send: function (message) {
+            bus.postMessage(message.payload);
+            return Promise.resolve("ok");
+          }
+        };
+        return channel;
+      },
+      removeChannel: function (channel) {
+        if (channel.bus) channel.bus.close();
+        return Promise.resolve("ok");
+      }
+    };
+  }
+};
+"""
+
+
+def test_arcade_real_time_invite_and_tic_tac_toe(browser):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_init_script(REALTIME_MOCK)
+    context.route("**/supabase-js@2.121.0**", lambda route: route.fulfill(status=200, content_type="application/javascript", body=""))
+    host = context.new_page()
+    guest = context.new_page()
+    errors = []
+    host.on("pageerror", lambda error: errors.append("host: " + str(error)))
+    guest.on("pageerror", lambda error: errors.append("guest: " + str(error)))
+    base_url = os.getenv("PIXORA_TEST_URL", "http://127.0.0.1:8765").rstrip("/")
+    try:
+        host.goto(base_url + "/arcade.html", wait_until="networkidle")
+        guest.goto(base_url + "/arcade.html", wait_until="networkidle")
+        assert host.locator(".game-tile").count() == 5
+        assert host.locator("#playerName").is_visible()
+        host.locator("#playerName").fill("Host")
+        guest.locator("#playerName").fill("Challenger")
+        host.locator('[data-create-game="tictactoe"]').click()
+        host_code = host.locator("#roomCodeDisplay").inner_text()
+        assert len(host_code) == 12
+        guest.locator("#joinGame").select_option("tictactoe")
+        guest.locator("#roomCode").fill(host_code)
+        guest.locator("#joinRoomForm button[type='submit"]').click()
+        host.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell').length === 9")
+        guest.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell').length === 9")
+        host.locator(".ttt-cell").nth(0).click()
+        guest.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell')[0].textContent === '×'")
+        guest.locator(".ttt-cell").nth(3).click()
+        host.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell')[3].textContent === '○'")
+        host.locator(".ttt-cell").nth(1).click()
+        guest.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell')[1].textContent === '×'")
+        guest.locator(".ttt-cell").nth(4).click()
+        host.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell')[4].textContent === '○'")
+        host.locator(".ttt-cell").nth(2).click()
+        host.wait_for_function("document.querySelector('#gameStage .stage-title').textContent.includes('Player 1 wins')")
+        guest.wait_for_function("document.querySelector('#gameStage .stage-title').textContent.includes('Player 1 wins')")
+        assert not errors, errors
+    finally:
+        context.close()

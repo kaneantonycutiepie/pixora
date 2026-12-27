@@ -126,3 +126,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   #wallCanvas{width:100%!important;height:100%!important;max-width:100%!important;min-width:0!important}
   .wall-heading{min-width:0;flex-wrap:wrap}
 }
+
+/* Mobile hard-stop: size the page from the visual viewport, not intrinsic child widths. */
+@media(max-width:760px){
+  html,body{width:100vw!important;min-width:0!important;max-width:100vw!important;overflow-x:clip!important}
+  body{position:relative}
+  .wrap{width:calc(100vw - 24px)!important;min-width:0!important;max-width:calc(100vw - 24px)!important;margin-inline:12px!important}
+  .explorer-layout{width:100%!important;min-width:0!important;max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}
+  .wall-panel,.selection-panel{width:100%!important;min-width:0!important;max-width:100%!important;padding:12px!important}
+  .wall-viewport{display:block;width:100%!important;min-width:0!important;max-width:100%!important;aspect-ratio:1/1;overflow:hidden}
+  #wallCanvas{display:block!important;position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0!important;max-width:100%!important}
+}

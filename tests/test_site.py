@@ -284,7 +284,7 @@ def test_games_are_free_accessible_and_playable(browser):
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
         load_site(page)
-        assert page.locator('a[href="#explore"]').inner_text().startswith("Buy spaces")
+        assert page.locator('a.nav-primary-link[href="#explore"]').inner_text().startswith("Buy spaces")
         assert page.locator('a[href="#games"]').is_visible()
         assert page.locator("#games").is_visible()
         assert page.locator("#gamePassButton").is_disabled()

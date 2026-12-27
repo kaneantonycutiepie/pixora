@@ -69,7 +69,7 @@ jobs:
         run: |
           mkdir -p _site/assets
           cp index.html robots.txt sitemap.xml google6c228def9619a5c0.html _site/
-          cp assets/app.js assets/styles.css _site/assets/
+          cp assets/app.js assets/styles.css assets/games.js _site/assets/
           touch _site/.nojekyll
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

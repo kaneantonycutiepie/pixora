@@ -60,9 +60,26 @@
   toast.hidden = true;
   document.body.appendChild(toast);
 
-  canvas.width = 2000;
-  canvas.height = 2000;
+  let canvasDpr = 1;
+  let wallBaseWidth = 0;
+  let wallBaseHeight = 0;
   const context = canvas.getContext('2d', { alpha: false });
+
+  function resizeWallCanvas() {
+    const rect = wallViewport.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    canvasDpr = dpr;
+    wallBaseWidth = width;
+    wallBaseHeight = height;
+  }
+
+  resizeWallCanvas();
   const claimed = new Set();
   for (let i = 0; i < 360; i += 1) {
     claimed.add((i * 7919 + 173) % TILE_COUNT);
@@ -89,7 +106,10 @@
   const adProfileLink = document.getElementById('adProfileLink');
   let checkoutEnabled = false;
   const foundingTileLogo = new Image();
-  foundingTileLogo.onload = () => drawWall();
+  foundingTileLogo.onload = () => {
+    canvas.dataset.foundingLogoLoaded = 'true';
+    drawWall();
+  };
   foundingTileLogo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 260"><path fill="#ffffff" d="M239.184 106.203a64.716 64.716 0 0 0-5.576-53.103C219.452 28.459 191 15.784 163.213 21.74A65.586 65.586 0 0 0 52.096 45.22a64.716 64.716 0 0 0-43.23 31.36c-14.31 24.602-11.061 55.634 8.033 76.74a64.665 64.665 0 0 0 5.525 53.102c14.174 24.65 42.644 37.324 70.446 31.36a64.72 64.72 0 0 0 48.754 21.744c28.481.025 53.714-18.361 62.414-45.481a64.767 64.767 0 0 0 43.229-31.36c14.137-24.558 10.875-55.423-8.083-76.483Zm-97.56 136.338a48.397 48.397 0 0 1-31.105-11.255l1.535-.87 51.67-29.825a8.595 8.595 0 0 0 4.247-7.367v-72.85l21.845 12.636c.218.111.37.32.409.563v60.367c-.056 26.818-21.783 48.545-48.601 48.601Zm-104.466-44.61a48.345 48.345 0 0 1-5.781-32.589l1.534.921 51.722 29.826a8.339 8.339 0 0 0 8.441 0l63.181-36.425v25.221a.87.87 0 0 1-.358.665l-52.335 30.184c-23.257 13.398-52.97 5.431-66.404-17.803ZM23.549 85.38a48.499 48.499 0 0 1 25.58-21.333v61.39a8.288 8.288 0 0 0 4.195 7.316l62.874 36.272-21.845 12.636a.819.819 0 0 1-.767 0L41.353 151.53c-23.211-13.454-31.171-43.144-17.804-66.405v.256Zm179.466 41.695-63.08-36.63L161.73 77.86a.819.819 0 0 1 .768 0l52.233 30.184a48.6 48.6 0 0 1-7.316 87.635v-61.391a8.544 8.544 0 0 0-4.4-7.213Zm21.742-32.69-1.535-.922-51.619-30.081a8.39 8.39 0 0 0-8.492 0L99.98 99.808V74.587a.716.716 0 0 1 .307-.665l52.233-30.133a48.652 48.652 0 0 1 72.236 50.391v.205ZM88.061 139.097l-21.845-12.585a.87.87 0 0 1-.41-.614V65.685a48.652 48.652 0 0 1 79.757-37.346l-1.535.87-51.67 29.825a8.595 8.595 0 0 0-4.246 7.367l-.051 72.697Zm11.868-25.58 28.138-16.217 28.188 16.218v32.434l-28.086 16.218-28.188-16.218-.052-32.434Z"/></svg>');
 
   function formatSpaceId(index) {
@@ -127,7 +147,7 @@
     if (typeof value !== 'string' || !value.trim()) return null;
     try {
       const url = new URL(value, SUPABASE_URL);
-      return url.protocol === 'https:' ? url.href : null;
+      return url.protocol === 'https:' && url.origin === new URL(SUPABASE_URL).origin ? url.href : null;
     } catch {
       return null;
     }
@@ -144,12 +164,16 @@
     const safeUrl = getSafeAdImageUrl(url);
     if (!safeUrl || tileImages.has(number)) return;
     const image = new Image();
+    image.crossOrigin = 'anonymous';
     tileImages.set(number, { state: 'loading', image });
     image.onload = () => {
       tileImages.set(number, { state: 'ready', image });
       drawWall();
     };
-    image.onerror = () => tileImages.set(number, { state: 'failed', image: null });
+    image.onerror = () => {
+      tileImages.set(number, { state: 'failed', image: null });
+      canvas.dataset.logoLoadError = String(number);
+    };
     image.src = safeUrl;
   }
 
@@ -183,27 +207,27 @@
   }
 
   function applyWallCamera() {
-    const maxX = Math.min(0, wallViewport.clientWidth - canvas.clientWidth * wallZoom);
-    const maxY = Math.min(0, wallViewport.clientHeight - canvas.clientHeight * wallZoom);
+    resizeWallCanvas();
+    const maxX = Math.min(0, wallBaseWidth - wallBaseWidth * wallZoom);
+    const maxY = Math.min(0, wallBaseHeight - wallBaseHeight * wallZoom);
     wallPanX = Math.max(maxX, Math.min(0, wallPanX));
     wallPanY = Math.max(maxY, Math.min(0, wallPanY));
-    canvas.style.transform = 'translate(' + wallPanX + 'px, ' + wallPanY + 'px) scale(' + wallZoom + ')';
     wallZoomLabel.textContent = Math.round(wallZoom * 100) + '%';
+    canvas.dataset.zoom = String(wallZoom);
     drawWall();
   }
 
   function setWallZoom(nextZoom, centerX, centerY) {
-    const next = Math.max(1, Math.min(10, nextZoom));
-    if (next === wallZoom) return;
-    const rect = canvas.getBoundingClientRect();
-    const viewportRect = wallViewport.getBoundingClientRect();
-    const cx = centerX === undefined ? viewportRect.left + viewportRect.width / 2 : centerX;
-    const cy = centerY === undefined ? viewportRect.top + viewportRect.height / 2 : centerY;
-    const localX = (cx - rect.left) / wallZoom;
-    const localY = (cy - rect.top) / wallZoom;
+    const next = Math.max(1, Math.min(100, nextZoom));
+    if (Math.abs(next - wallZoom) < 0.0001) return;
+    const rect = wallViewport.getBoundingClientRect();
+    const cx = centerX === undefined ? rect.left + rect.width / 2 : centerX;
+    const cy = centerY === undefined ? rect.top + rect.height / 2 : centerY;
+    const worldX = (cx - rect.left - wallPanX) / wallZoom;
+    const worldY = (cy - rect.top - wallPanY) / wallZoom;
     wallZoom = next;
-    wallPanX = cx - viewportRect.left - localX * wallZoom;
-    wallPanY = cy - viewportRect.top - localY * wallZoom;
+    wallPanX = cx - rect.left - worldX * wallZoom;
+    wallPanY = cy - rect.top - worldY * wallZoom;
     applyWallCamera();
   }
 
@@ -221,58 +245,94 @@
       return;
     }
 
-    const cellSize = canvas.width / SAMPLE_SIZE;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    for (let index = 0; index < TILE_COUNT; index += 1) {
-      const number = index + 1;
-      let tileStatus = 'available';
-      if (liveMode) {
-        tileStatus = liveStatuses.get(number) || 'available';
-      } else if (claimed.has(index)) {
-        tileStatus = 'sold';
-      }
+    resizeWallCanvas();
+    const cellWidth = wallBaseWidth / SAMPLE_SIZE;
+    const cellHeight = wallBaseHeight / SAMPLE_SIZE;
 
-      const x = (index % SAMPLE_SIZE) * cellSize;
-      const y = Math.floor(index / SAMPLE_SIZE) * cellSize;
-      const ad = liveAds.get(number);
-      const cachedImage = tileImages.get(number);
-      if (number === 1) context.fillStyle = '#19d3a2';
-      else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
-      else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
-      else context.fillStyle = '#29354d';
-      context.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-      if (wallZoom >= 1.6 && number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url) {
-        if (cachedImage && cachedImage.state === 'ready') {
-          drawContainedImage(cachedImage.image, x + 1, y + 1, cellSize - 2);
-        } else if (!cachedImage) {
-          loadTileImage(number, ad.ad_image_url);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.fillStyle = '#080d19';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.setTransform(
+      canvasDpr * wallZoom, 0, 0, canvasDpr * wallZoom,
+      canvasDpr * wallPanX, canvasDpr * wallPanY
+    );
+
+    const worldLeft = Math.max(0, -wallPanX / wallZoom);
+    const worldTop = Math.max(0, -wallPanY / wallZoom);
+    const worldRight = Math.min(wallBaseWidth, (wallBaseWidth - wallPanX) / wallZoom);
+    const worldBottom = Math.min(wallBaseHeight, (wallBaseHeight - wallPanY) / wallZoom);
+    const firstColumn = Math.max(0, Math.floor(worldLeft / cellWidth));
+    const lastColumn = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldRight / cellWidth) - 1);
+    const firstRow = Math.max(0, Math.floor(worldTop / cellHeight));
+    const lastRow = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldBottom / cellHeight) - 1);
+    const visualCellSize = Math.min(cellWidth, cellHeight) * wallZoom;
+    const gap = 1 / wallZoom;
+
+    for (let row = firstRow; row <= lastRow; row += 1) {
+      for (let column = firstColumn; column <= lastColumn; column += 1) {
+        const index = row * SAMPLE_SIZE + column;
+        const number = index + 1;
+        let tileStatus = 'available';
+        if (liveMode) {
+          tileStatus = liveStatuses.get(number) || 'available';
+        } else if (claimed.has(index)) {
+          tileStatus = 'sold';
         }
-      }
-      if (number === 1 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
-        const logoSize = cellSize - 2;
-        drawContainedImage(foundingTileLogo, x + 1, y + 1, logoSize);
+
+        const x = column * cellWidth;
+        const y = row * cellHeight;
+        const ad = liveAds.get(number);
+        const cachedImage = tileImages.get(number);
+
+        if (number === 1) context.fillStyle = '#19d3a2';
+        else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
+        else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
+        else context.fillStyle = '#29354d';
+
+        context.fillRect(
+          x + gap / 2,
+          y + gap / 2,
+          Math.max(0, cellWidth - gap),
+          Math.max(0, cellHeight - gap)
+        );
+
+        if (number === 1 && visualCellSize >= 14 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
+          drawContainedImage(foundingTileLogo, x + gap, y + gap, Math.min(cellWidth, cellHeight) - gap * 2);
+        } else if (number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url && visualCellSize >= 14) {
+          if (cachedImage && cachedImage.state === 'ready') {
+            drawContainedImage(cachedImage.image, x + gap, y + gap, Math.min(cellWidth, cellHeight) - gap * 2);
+          } else if (!cachedImage) {
+            loadTileImage(number, ad.ad_image_url);
+          }
+        }
       }
     }
 
     if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) {
+      const col = selectedIndex % SAMPLE_SIZE;
+      const row = Math.floor(selectedIndex / SAMPLE_SIZE);
       context.strokeStyle = '#67e8f9';
-      context.lineWidth = 3;
+      context.lineWidth = 2 / wallZoom;
       context.strokeRect(
-        (selectedIndex % SAMPLE_SIZE) * cellSize + 1.5,
-        Math.floor(selectedIndex / SAMPLE_SIZE) * cellSize + 1.5,
-        cellSize - 3,
-        cellSize - 3
+        col * cellWidth + gap,
+        row * cellHeight + gap,
+        cellWidth - gap * 2,
+        cellHeight - gap * 2
       );
     }
 
     if (document.activeElement === canvas) {
+      const col = focusedIndex % SAMPLE_SIZE;
+      const row = Math.floor(focusedIndex / SAMPLE_SIZE);
       context.strokeStyle = '#fbbf24';
-      context.lineWidth = 2;
+      context.lineWidth = 2 / wallZoom;
       context.strokeRect(
-        (focusedIndex % SAMPLE_SIZE) * cellSize + 2.5,
-        Math.floor(focusedIndex / SAMPLE_SIZE) * cellSize + 2.5,
-        cellSize - 5,
-        cellSize - 5
+        col * cellWidth + gap,
+        row * cellHeight + gap,
+        cellWidth - gap * 2,
+        cellHeight - gap * 2
       );
     }
   }
@@ -342,15 +402,16 @@
   }
 
   function selectFromCanvas(event) {
-    const bounds = canvas.getBoundingClientRect();
+    const bounds = wallViewport.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;
     if (suppressWallClick) { suppressWallClick = false; return; }
-    const relativeX = (event.clientX - bounds.left) / bounds.width;
-    const relativeY = (event.clientY - bounds.top) / bounds.height;
-    if (relativeX < 0 || relativeY < 0 || relativeX > 1 || relativeY > 1) return;
 
-    const column = Math.min(SAMPLE_SIZE - 1, Math.floor(relativeX * SAMPLE_SIZE));
-    const row = Math.min(SAMPLE_SIZE - 1, Math.floor(relativeY * SAMPLE_SIZE));
+    const localX = (event.clientX - bounds.left - wallPanX) / wallZoom;
+    const localY = (event.clientY - bounds.top - wallPanY) / wallZoom;
+    if (localX < 0 || localY < 0 || localX >= wallBaseWidth || localY >= wallBaseHeight) return;
+
+    const column = Math.min(SAMPLE_SIZE - 1, Math.floor(localX / (wallBaseWidth / SAMPLE_SIZE)));
+    const row = Math.min(SAMPLE_SIZE - 1, Math.floor(localY / (wallBaseHeight / SAMPLE_SIZE)));
     const index = row * SAMPLE_SIZE + column;
     if (index === 0) {
       openFoundingProfile();
@@ -667,24 +728,36 @@
     container.appendChild(fragment);
   }
 
-  wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom + 1));
-  wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom - 1));
+  wallZoomIn.addEventListener('click', () => setWallZoom(wallZoom * 2));
+  wallZoomOut.addEventListener('click', () => setWallZoom(wallZoom / 2));
   wallZoomReset.addEventListener('click', resetWallCamera);
+
+  wallViewport.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    setWallZoom(wallZoom * Math.exp(-event.deltaY * 0.002), event.clientX, event.clientY);
+  }, { passive: false });
 
   wallViewport.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
     wallViewport.setPointerCapture(event.pointerId);
     wallPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    wallGestureMoved = false;
     if (wallPointers.size === 1) {
-      wallPointerStart = { x: event.clientX, y: event.clientY, panX: wallPanX, panY: wallPanY };
-    } else if (wallPointers.size === 2) {
-      const pts = Array.from(wallPointers.values());
+      wallGestureMoved = false;
       wallPointerStart = {
-        distance: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        x: event.clientX, y: event.clientY,
+        panX: wallPanX, panY: wallPanY
+      };
+    } else if (wallPointers.size === 2) {
+      const points = Array.from(wallPointers.values());
+      const rect = wallViewport.getBoundingClientRect();
+      const centerX = (points[0].x + points[1].x) / 2;
+      const centerY = (points[0].y + points[1].y) / 2;
+      wallPointerStart = {
+        distance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y),
         zoom: wallZoom,
-        centerX: (pts[0].x + pts[1].x) / 2,
-        centerY: (pts[0].y + pts[1].y) / 2
+        worldX: (centerX - rect.left - wallPanX) / wallZoom,
+        worldY: (centerY - rect.top - wallPanY) / wallZoom
       };
     }
   });
@@ -692,22 +765,27 @@
   wallViewport.addEventListener('pointermove', (event) => {
     if (!wallPointers.has(event.pointerId)) return;
     wallPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
     if (wallPointers.size === 1 && wallPointerStart && wallPointerStart.panX !== undefined) {
       const dx = event.clientX - wallPointerStart.x;
       const dy = event.clientY - wallPointerStart.y;
-      if (Math.abs(dx) + Math.abs(dy) > 7) wallGestureMoved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 6) wallGestureMoved = true;
       if (wallGestureMoved && wallZoom > 1) {
         wallPanX = wallPointerStart.panX + dx;
         wallPanY = wallPointerStart.panY + dy;
         applyWallCamera();
       }
-    } else if (wallPointers.size === 2 && wallPointerStart && wallPointerStart.distance) {
-      const pts = Array.from(wallPointers.values());
-      const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const centerX = (pts[0].x + pts[1].x) / 2;
-      const centerY = (pts[0].y + pts[1].y) / 2;
-      if (Math.abs(distance - wallPointerStart.distance) > 5) wallGestureMoved = true;
-      setWallZoom(wallPointerStart.zoom * distance / wallPointerStart.distance, centerX, centerY);
+    } else if (wallPointers.size === 2 && wallPointerStart && wallPointerStart.distance > 0) {
+      const points = Array.from(wallPointers.values());
+      const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      const centerX = (points[0].x + points[1].x) / 2;
+      const centerY = (points[0].y + points[1].y) / 2;
+      if (Math.abs(distance - wallPointerStart.distance) > 3) wallGestureMoved = true;
+      wallZoom = Math.max(1, Math.min(100, wallPointerStart.zoom * distance / wallPointerStart.distance));
+      const rect = wallViewport.getBoundingClientRect();
+      wallPanX = centerX - rect.left - wallPointerStart.worldX * wallZoom;
+      wallPanY = centerY - rect.top - wallPointerStart.worldY * wallZoom;
+      applyWallCamera();
     }
   });
 
@@ -720,15 +798,22 @@
     }
     if (wallPointers.size === 1) {
       const remaining = Array.from(wallPointers.values())[0];
-      wallPointerStart = { x: remaining.x, y: remaining.y, panX: wallPanX, panY: wallPanY };
+      wallPointerStart = {
+        x: remaining.x, y: remaining.y,
+        panX: wallPanX, panY: wallPanY
+      };
     } else {
       wallPointerStart = null;
     }
     if (wallPointers.size === 0) wallGestureMoved = false;
   }
+
   wallViewport.addEventListener('pointerup', finishWallPointer);
   wallViewport.addEventListener('pointercancel', finishWallPointer);
-  window.addEventListener('resize', () => applyWallCamera());
+  window.addEventListener('resize', applyWallCamera);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(applyWallCamera).observe(wallViewport);
+  }
 
   wallViewport.addEventListener('click', selectFromCanvas);
   canvas.addEventListener('focus', drawWall);
@@ -834,6 +919,6 @@
   });
 
   setupPreviewPixels();
-  drawWall();
+  applyWallCamera();
   void initializeBackend();
 })();

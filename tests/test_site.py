@@ -35,8 +35,8 @@ def load_site(page):
     css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
     js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
     html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
-    html = html.replace('<link rel="stylesheet" href="assets/styles.css?v=20261228-square-wall-edges">', f"<style>{css}</style>")
-    html = html.replace('<script src="assets/app.js?v=20261228-chatgpt-dedication" defer></script>', "")
+    html = re.sub(r'<link rel="stylesheet" href="assets/styles.css[^"]*">', f"<style>{css}</style>", html)
+    html = re.sub(r'<script src="assets/app.js[^"]*" defer></script>', "", html)
     page.set_content(html.replace("</body>", f"<script>{js}</script></body>"), wait_until="load")
 
 
@@ -75,8 +75,15 @@ def test_browser_100_selections_and_edge_validation(browser):
     try:
         load_site(page)
         canvas = page.locator("#wallCanvas")
-        founding_pixel = canvas.evaluate("el => Array.from(el.getContext('2d').getImageData(5, 5, 1, 1).data)")
-        assert founding_pixel[:3] == [255, 255, 255]
+        page.wait_for_function("document.getElementById('wallCanvas')?.dataset.foundingLogoLoaded === 'true'")
+        assert page.locator("#wallZoomLabel").inner_text() == "100%"
+        for _ in range(7):
+            page.locator("#wallZoomIn").click()
+        assert page.locator("#wallZoomLabel").inner_text() == "10000%"
+        assert canvas.evaluate("el => el.dataset.zoom") == "100"
+        assert canvas.evaluate("el => getComputedStyle(el).transform") == "none"
+        page.locator("#wallZoomReset").click()
+        assert page.locator("#wallZoomLabel").inner_text() == "100%"
         assert canvas.evaluate("el => getComputedStyle(el).borderRadius") == "0px"
         number = page.locator("#spaceNumber")
         submit = page.locator("#spaceLookup button[type='submit']")

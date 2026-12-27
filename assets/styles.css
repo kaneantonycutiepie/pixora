@@ -137,3 +137,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   .wall-viewport{display:block;width:100%!important;min-width:0!important;max-width:100%!important;aspect-ratio:1/1;overflow:hidden}
   #wallCanvas{display:block!important;position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0!important;max-width:100%!important}
 }
+
+/* Internal canvas camera: keep the backing bitmap viewport-sized and redraw at device resolution. */
+.wall-viewport{position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.wall-viewport #wallCanvas{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;margin:0!important;transform:none!important;transform-origin:initial;touch-action:none;cursor:grab}
+.wall-viewport #wallCanvas:active{cursor:grabbing}

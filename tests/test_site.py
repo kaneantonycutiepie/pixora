@@ -82,6 +82,27 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert page.locator("#wallZoomLabel").inner_text() == "10000%"
         assert canvas.evaluate("el => el.dataset.zoom") == "100"
         assert canvas.evaluate("el => getComputedStyle(el).transform") == "none"
+        base_coverage = canvas.evaluate("""el => {
+          const ctx = el.getContext('2d');
+          const {data} = ctx.getImageData(0, 0, el.width, el.height);
+          let filled = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (!(data[i] === 8 && data[i+1] === 13 && data[i+2] === 25)) filled += 1;
+          }
+          return filled / (el.width * el.height);
+        }""")
+        page.locator("#wallZoomIn").click()
+        zoom_coverage = canvas.evaluate("""el => {
+          const ctx = el.getContext('2d');
+          const {data} = ctx.getImageData(0, 0, el.width, el.height);
+          let filled = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (!(data[i] === 8 && data[i+1] === 13 && data[i+2] === 25)) filled += 1;
+          }
+          return filled / (el.width * el.height);
+        }""")
+        assert zoom_coverage >= base_coverage * 0.88, (base_coverage, zoom_coverage)
+        page.locator("#wallZoomReset").click()
         minimap = page.locator("#wallMinimap")
         assert minimap.is_visible()
         assert minimap.evaluate("el => el.width === 200 && el.height === 200")

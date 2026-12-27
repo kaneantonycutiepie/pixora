@@ -294,27 +294,29 @@
     resizeWallCanvas();
     const cellWidth = wallBaseWidth / SAMPLE_SIZE;
     const cellHeight = wallBaseHeight / SAMPLE_SIZE;
+    const dpr = canvasDpr;
 
+    // Work directly in device pixels. Applying zoom to each tile's screen
+    // rectangle avoids mixing canvas transforms with inverse-snapped world coordinates.
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = '#080d19';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
-    context.setTransform(
-      canvasDpr * wallZoom, 0, 0, canvasDpr * wallZoom,
-      canvasDpr * wallPanX, canvasDpr * wallPanY
-    );
 
     const worldLeft = Math.max(0, -wallPanX / wallZoom);
     const worldTop = Math.max(0, -wallPanY / wallZoom);
     const worldRight = Math.min(wallBaseWidth, (wallBaseWidth - wallPanX) / wallZoom);
     const worldBottom = Math.min(wallBaseHeight, (wallBaseHeight - wallPanY) / wallZoom);
-    const firstColumn = Math.max(0, Math.floor(worldLeft / cellWidth));
-    const lastColumn = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldRight / cellWidth) - 1);
-    const firstRow = Math.max(0, Math.floor(worldTop / cellHeight));
-    const lastRow = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldBottom / cellHeight) - 1);
+    const firstColumn = Math.max(0, Math.floor(worldLeft / cellWidth) - 1);
+    const lastColumn = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldRight / cellWidth));
+    const firstRow = Math.max(0, Math.floor(worldTop / cellHeight) - 1);
+    const lastRow = Math.min(SAMPLE_SIZE - 1, Math.ceil(worldBottom / cellHeight));
+
+    // A one-CSS-pixel gutter scales with the physical display density.
+    const gutterPx = Math.max(1, Math.round(dpr));
+    const halfGutter = gutterPx / 2;
     const visualCellSize = Math.min(cellWidth, cellHeight) * wallZoom;
-    const gap = 1 / wallZoom;
 
     for (let row = firstRow; row <= lastRow; row += 1) {
       for (let column = firstColumn; column <= lastColumn; column += 1) {
@@ -327,39 +329,44 @@
           tileStatus = 'sold';
         }
 
-        // Snap every shared tile boundary to a physical canvas pixel. Adjacent
-        // tiles therefore share exactly the same edge with no fractional slivers.
-        const snapX = (value) => Math.round((value * wallZoom + wallPanX) * canvasDpr) / (wallZoom * canvasDpr);
-        const snapY = (value) => Math.round((value * wallZoom + wallPanY) * canvasDpr) / (wallZoom * canvasDpr);
-        const left = snapX(column * cellWidth);
-        const right = snapX((column + 1) * cellWidth);
-        const top = snapY(row * cellHeight);
-        const bottom = snapY((row + 1) * cellHeight);
-        const leftInset = column === 0 ? 0 : gap / 2;
-        const rightInset = column === SAMPLE_SIZE - 1 ? 0 : gap / 2;
-        const topInset = row === 0 ? 0 : gap / 2;
-        const bottomInset = row === SAMPLE_SIZE - 1 ? 0 : gap / 2;
-        const tileX = left + leftInset;
-        const tileY = top + topInset;
-        const tileWidth = Math.max(0, right - left - leftInset - rightInset);
-        const tileHeight = Math.max(0, bottom - top - topInset - bottomInset);
-        const ad = liveAds.get(number);
-        const cachedImage = tileImages.get(number);
+        // Each shared edge is computed once from the same grid boundary,
+        // then snapped to device pixels so neighbouring tiles cannot drift.
+        const screenLeft = (column * cellWidth * wallZoom + wallPanX) * dpr;
+        const screenRight = ((column + 1) * cellWidth * wallZoom + wallPanX) * dpr;
+        const screenTop = (row * cellHeight * wallZoom + wallPanY) * dpr;
+        const screenBottom = ((row + 1) * cellHeight * wallZoom + wallPanY) * dpr;
+
+        const rawLeft = Math.round(screenLeft);
+        const rawRight = Math.round(screenRight);
+        const rawTop = Math.round(screenTop);
+        const rawBottom = Math.round(screenBottom);
+
+        const leftInset = column === 0 ? 0 : halfGutter;
+        const rightInset = column === SAMPLE_SIZE - 1 ? 0 : halfGutter;
+        const topInset = row === 0 ? 0 : halfGutter;
+        const bottomInset = row === SAMPLE_SIZE - 1 ? 0 : halfGutter;
+
+        const tileX = rawLeft + leftInset;
+        const tileY = rawTop + topInset;
+        const tileWidth = Math.max(0, rawRight - rawLeft - leftInset - rightInset);
+        const tileHeight = Math.max(0, rawBottom - rawTop - topInset - bottomInset);
 
         if (number === 1) context.fillStyle = '#19d3a2';
         else if (tileStatus === 'sold') context.fillStyle = '#7656b8';
         else if (tileStatus === 'reserved') context.fillStyle = '#b77932';
         else context.fillStyle = '#29354d';
-
         context.fillRect(tileX, tileY, tileWidth, tileHeight);
 
-        const logoInset = Math.min(gap, Math.min(tileWidth, tileHeight) / 4);
-        const logoSize = Math.max(0, Math.min(tileWidth, tileHeight) - logoInset * 2);
+        const ad = liveAds.get(number);
+        const cachedImage = tileImages.get(number);
+        const imageInset = Math.min(gutterPx, Math.max(0, Math.floor(Math.min(tileWidth, tileHeight) / 4)));
+        const imageSize = Math.max(0, Math.min(tileWidth, tileHeight) - imageInset * 2);
+
         if (number === 1 && visualCellSize >= 14 && foundingTileLogo.complete && foundingTileLogo.naturalWidth > 0) {
-          drawContainedImage(foundingTileLogo, tileX + logoInset, tileY + logoInset, logoSize);
+          drawContainedImage(foundingTileLogo, tileX + imageInset, tileY + imageInset, imageSize);
         } else if (number !== 1 && tileStatus === 'sold' && ad && ad.ad_image_url && visualCellSize >= 14) {
           if (cachedImage && cachedImage.state === 'ready') {
-            drawContainedImage(cachedImage.image, tileX + logoInset, tileY + logoInset, logoSize);
+            drawContainedImage(cachedImage.image, tileX + imageInset, tileY + imageInset, imageSize);
           } else if (!cachedImage) {
             loadTileImage(number, ad.ad_image_url);
           }
@@ -367,30 +374,26 @@
       }
     }
 
-    if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) {
-      const col = selectedIndex % SAMPLE_SIZE;
-      const row = Math.floor(selectedIndex / SAMPLE_SIZE);
-      context.strokeStyle = '#67e8f9';
-      context.lineWidth = 2 / wallZoom;
-      context.strokeRect(
-        col * cellWidth + gap,
-        row * cellHeight + gap,
-        cellWidth - gap * 2,
-        cellHeight - gap * 2
-      );
+    function drawMarker(index, color) {
+      const column = index % SAMPLE_SIZE;
+      const row = Math.floor(index / SAMPLE_SIZE);
+      const left = Math.round((column * cellWidth * wallZoom + wallPanX) * dpr);
+      const right = Math.round(((column + 1) * cellWidth * wallZoom + wallPanX) * dpr);
+      const top = Math.round((row * cellHeight * wallZoom + wallPanY) * dpr);
+      const bottom = Math.round(((row + 1) * cellHeight * wallZoom + wallPanY) * dpr);
+      if (right <= 0 || bottom <= 0 || left >= canvas.width || top >= canvas.height) return;
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(2, Math.round(2 * dpr));
+      context.strokeRect(left + context.lineWidth / 2, top + context.lineWidth / 2,
+        Math.max(0, right - left - context.lineWidth),
+        Math.max(0, bottom - top - context.lineWidth));
     }
 
+    if (selectedIndex >= 0 && selectedIndex < TILE_COUNT) {
+      drawMarker(selectedIndex, '#67e8f9');
+    }
     if (document.activeElement === canvas) {
-      const col = focusedIndex % SAMPLE_SIZE;
-      const row = Math.floor(focusedIndex / SAMPLE_SIZE);
-      context.strokeStyle = '#fbbf24';
-      context.lineWidth = 2 / wallZoom;
-      context.strokeRect(
-        col * cellWidth + gap,
-        row * cellHeight + gap,
-        cellWidth - gap * 2,
-        cellHeight - gap * 2
-      );
+      drawMarker(focusedIndex, '#fbbf24');
     }
   }
 

@@ -35,7 +35,7 @@ def load_site(page):
     css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
     js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
     html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
-    html = html.replace('<link rel="stylesheet" href="assets/styles.css">', f"<style>{css}</style>")
+    html = html.replace('<link rel="stylesheet" href="assets/styles.css?v=20261228-square-wall-edges">', f"<style>{css}</style>")
     html = html.replace('<script src="assets/app.js?v=20261228-chatgpt-dedication" defer></script>', "")
     page.set_content(html.replace("</body>", f"<script>{js}</script></body>"), wait_until="load")
 

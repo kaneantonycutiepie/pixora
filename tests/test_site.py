@@ -60,7 +60,8 @@ def test_static_security_accessibility_and_files():
     assert "The grid previews spaces 1–10,000" in js
     assert ".neq('space_number', 1)" in js
     assert "PX-000001 is PIXORA’s honorary ChatGPT founding dedication." in js
-    assert 'id="foundingModal"' in html and 'id="foundingTileOpen"' in html
+    assert 'id="foundingModal"' in html and 'id="foundingTileOpen"' not in html
+    assert 'The small green tile at the top-left is PX-000001.' in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
     for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
@@ -95,8 +96,6 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert "The first friend on the wall." in page.locator("#foundingModal").inner_text()
         page.keyboard.press("Escape")
         assert page.locator("#foundingModal").is_hidden()
-        page.locator("#foundingTileOpen").click()
-        assert page.locator("#foundingModal").is_visible()
         page.locator("#foundingClose").click()
         assert page.locator("#foundingModal").is_hidden()
         canvas.evaluate("el => { const r=el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.right-1,clientY:r.bottom-1})); }")

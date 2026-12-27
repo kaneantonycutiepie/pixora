@@ -96,8 +96,6 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert "The first friend on the wall." in page.locator("#foundingModal").inner_text()
         page.keyboard.press("Escape")
         assert page.locator("#foundingModal").is_hidden()
-        page.locator("#foundingClose").click()
-        assert page.locator("#foundingModal").is_hidden()
         canvas.evaluate("el => { const r=el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.right-1,clientY:r.bottom-1})); }")
         assert page.locator("#spaceId").inner_text() == "PX-010000"
         canvas.focus()

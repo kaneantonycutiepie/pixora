@@ -55,6 +55,9 @@ def test_static_security_accessibility_and_files():
     assert 'style="' not in html and "innerHTML" not in js and "eval(" not in js
     assert "localStorage" not in js and "document.cookie" not in js
     assert "Math.min(SAMPLE_SIZE - 1" in js and "prefers-reduced-motion" in css
+    assert ".select('space_number', { count: 'exact', head: true })" in js
+    assert ".eq('status', 'available')" in js
+    assert "The grid previews spaces 1–10,000" in js
     for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
 

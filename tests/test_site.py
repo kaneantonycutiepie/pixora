@@ -61,8 +61,9 @@ def test_static_security_accessibility_and_files():
     assert ".neq('space_number', 1)" in js
     assert "PX-000001 is PIXORA’s honorary ChatGPT founding dedication." in js
     assert 'id="foundingModal"' in html and 'id="foundingTileOpen"' not in html
-    assert 'The small green tile at the top-left is PX-000001.' in html
+    assert 'id="founding-dedication"' not in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
+    assert "border-radius:0;cursor:crosshair" in css
     for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
 
@@ -73,6 +74,10 @@ def test_browser_100_selections_and_edge_validation(browser):
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
         load_site(page)
+        canvas = page.locator("#wallCanvas")
+        founding_pixel = canvas.evaluate("el => Array.from(el.getContext('2d').getImageData(5, 5, 1, 1).data)")
+        assert founding_pixel[:3] == [255, 255, 255]
+        assert canvas.evaluate("el => getComputedStyle(el).borderRadius") == "0px"
         number = page.locator("#spaceNumber")
         submit = page.locator("#spaceLookup button[type='submit']")
         available = [n for n in range(2, COUNT + 1) if n - 1 not in CLAIMED][:100]
@@ -89,7 +94,6 @@ def test_browser_100_selections_and_edge_validation(browser):
                 assert number.get_attribute("aria-invalid") == "true"
             else:
                 assert page.locator("#spaceId").inner_text() == last
-        canvas = page.locator("#wallCanvas")
         canvas.evaluate("el => { const r=el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+1,clientY:r.top+1})); }")
         assert page.locator("#foundingModal").is_visible()
         assert page.locator("#foundingTitle").inner_text() == "ChatGPT"

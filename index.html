@@ -30,7 +30,7 @@
     <a class="brand" href="#top" aria-label="ONE WALL home">ONE <span>WALL</span></a>
     <nav aria-label="Main navigation">
       <a class="button button-primary nav-primary-link" href="#explore">Buy spaces</a>
-      <a class="button button-quiet nav-primary-link nav-games-link" href="#games">Games <span class="free-tag">FREE</span></a>
+      <a class="button button-quiet nav-primary-link nav-games-link" href="arcade.html">Games <span class="free-tag">FREE</span></a>
       <details class="info-menu" id="infoMenu">
         <summary class="button button-quiet">Information <span aria-hidden="true">⌄</span></summary>
         <div class="info-menu-panel" aria-label="ONE WALL information">
@@ -142,101 +142,15 @@
     </section>
 
     <section class="section wrap games-section" id="games" aria-labelledby="games-title">
-      <div class="games-heading">
+      <div class="arcade-promo">
         <div>
           <p class="eyebrow">ONE WALL ARCADE · ALWAYS FREE</p>
-          <h2 id="games-title">Take a break. Play a game.</h2>
-          <p class="section-intro">A separate place to play. Every core game is free, works right here in your browser and does not require an account or payment.</p>
+          <h2 id="games-title">Your next match is waiting.</h2>
+          <p class="section-intro">Enter a live arcade with five online games, private invite codes and real-time matches across phones and computers. No purchase required.</p>
+          <a class="button button-primary" href="arcade.html">Enter the arcade <span aria-hidden="true">→</span></a>
         </div>
-        <span class="free-game-badge">FREE TO PLAY</span>
+        <div class="arcade-promo-art" aria-hidden="true"><span>✦</span><strong>ARCADE</strong><i>01 — 05</i></div>
       </div>
-
-      <div class="game-grid">
-        <article class="game-card game-card-wide" id="pixel-battle-card">
-          <div class="game-card-heading">
-            <div><span class="game-kicker">01 · TWO PLAYERS</span><h3>Pixel Battle</h3><p>Take turns claiming squares on the same device. First to 13 tiles wins.</p></div>
-            <button class="button button-quiet game-reset" id="pixelBattleReset" type="button">Restart</button>
-          </div>
-          <div class="game-board pixel-board" id="pixelBattleBoard" role="group" aria-label="Pixel Battle 5 by 5 board"></div>
-          <div class="game-score-row">
-            <span class="player-score player-one-score">Player 1 <strong id="pixelP1Score">0</strong></span>
-            <span class="player-score player-two-score">Player 2 <strong id="pixelP2Score">0</strong></span>
-          </div>
-          <p class="game-status" id="pixelBattleStatus" role="status" aria-live="polite">Player 1 starts. Choose any empty square.</p>
-        </article>
-
-        <article class="game-card" id="treasure-card">
-          <div class="game-card-heading">
-            <div><span class="game-kicker">02 · SOLO CHALLENGE</span><h3>Hidden Treasure</h3><p>Find all 3 hidden stars before your 8 tries run out.</p></div>
-            <button class="button button-quiet game-reset" id="treasureReset" type="button">New hunt</button>
-          </div>
-          <div class="game-board treasure-board" id="treasureBoard" role="group" aria-label="Hidden Treasure 5 by 5 board"></div>
-          <div class="game-meta-row"><span>Tries left <strong id="treasureTries">8</strong></span><span>Found <strong id="treasureFound">0 / 3</strong></span></div>
-          <p class="game-status" id="treasureStatus" role="status" aria-live="polite">Three stars are hidden. Pick a tile to begin.</p>
-        </article>
-
-        <article class="game-card" id="daily-puzzle-card">
-          <div class="game-card-heading">
-            <div><span class="game-kicker">03 · DAILY CHALLENGE</span><h3>Daily Pixel Puzzle</h3><p>A fresh brain teaser, refreshed each UTC day.</p></div>
-            <span class="daily-mark">DAILY</span>
-          </div>
-          <div class="daily-puzzle-box">
-            <span class="puzzle-date" id="dailyPuzzleDate"></span>
-            <p class="puzzle-prompt" id="dailyPuzzlePrompt">Loading today's puzzle…</p>
-            <div class="puzzle-options" id="dailyPuzzleOptions">
-              <button class="puzzle-option" type="button" data-puzzle-choice="0">Option A</button>
-              <button class="puzzle-option" type="button" data-puzzle-choice="1">Option B</button>
-              <button class="puzzle-option" type="button" data-puzzle-choice="2">Option C</button>
-            </div>
-            <p class="game-status" id="dailyPuzzleStatus" role="status" aria-live="polite">Choose your answer.</p>
-          </div>
-        </article>
-
-        <article class="game-card" id="territory-card">
-          <div class="game-card-heading">
-            <div><span class="game-kicker">04 · TWO PLAYERS</span><h3>Territory Wars</h3><p>Grow your territory one connected square at a time. Most tiles wins.</p></div>
-            <button class="button button-quiet game-reset" id="territoryReset" type="button">Restart</button>
-          </div>
-          <div class="game-board territory-board" id="territoryBoard" role="group" aria-label="Territory Wars 6 by 6 board"></div>
-          <div class="game-score-row">
-            <span class="player-score player-one-score">Player 1 <strong id="territoryP1Score">1</strong></span>
-            <span class="player-score player-two-score">Player 2 <strong id="territoryP2Score">1</strong></span>
-          </div>
-          <p class="game-status" id="territoryStatus" role="status" aria-live="polite">Player 1 starts in the top-left. Claim a square next to your territory.</p>
-        </article>
-
-        <article class="game-card game-card-wide" id="mini-arcade-card">
-          <div class="game-card-heading">
-            <div><span class="game-kicker">05 · MINI ARCADE</span><h3>Memory Match &amp; Reaction Rush</h3><p>Train your memory, then test how quickly you react.</p></div>
-          </div>
-          <div class="mini-game-grid">
-            <div class="mini-game-panel">
-              <div class="mini-game-heading"><h4>Memory Match</h4><button class="button button-quiet game-reset" id="memoryReset" type="button">Shuffle</button></div>
-              <div class="memory-board" id="memoryBoard" role="group" aria-label="Memory Match 4 by 4 card board"></div>
-              <p class="game-status" id="memoryStatus" role="status" aria-live="polite">Find all 8 matching pairs.</p>
-            </div>
-            <div class="mini-game-panel reaction-panel">
-              <div class="mini-game-heading"><h4>Reaction Rush</h4></div>
-              <div class="reaction-display" aria-hidden="true"><span id="reactionLight"></span></div>
-              <button class="button button-primary reaction-button" id="reactionButton" type="button">Start reaction test</button>
-              <p class="game-status" id="reactionStatus" role="status" aria-live="polite">Wait for the light to turn green, then tap as fast as you can.</p>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <aside class="game-pass-card" aria-labelledby="game-pass-title">
-        <div class="game-pass-copy">
-          <span class="game-kicker">OPTIONAL · NO PRESSURE</span>
-          <h3 id="game-pass-title">Support the arcade for $1 — once.</h3>
-          <p>All core games stay free. A planned Lifetime Supporter Pass would add a permanent supporter badge and cosmetic board themes as they arrive. No recurring billing and no gameplay paywalls.</p>
-        </div>
-        <div class="game-pass-action">
-          <strong>$1 <span>one-time</span></strong>
-          <button class="button button-quiet" id="gamePassButton" type="button" disabled>Coming soon</button>
-          <small>Payments are not enabled yet.</small>
-        </div>
-      </aside>
     </section>
 
     <section class="section wrap" id="how" aria-labelledby="how-title">

@@ -192,6 +192,28 @@ def test_browser_100_selections_and_edge_validation(browser):
         page.set_viewport_size({"width": 390, "height": 844})
         dims = page.evaluate("({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth})")
         assert dims["s"] <= dims["w"]
+        header_geometry = page.evaluate("""() => {
+          const header = document.querySelector('.site-header');
+          const logo = header.querySelector('.brand');
+          const nav = header.querySelector('nav');
+          const controls = Array.from(nav.querySelectorAll('.button')).map(el => el.getBoundingClientRect());
+          const logoRect = logo.getBoundingClientRect();
+          const navRect = nav.getBoundingClientRect();
+          return {
+            logoWhiteSpace: getComputedStyle(logo).whiteSpace,
+            logoWidth: logoRect.width,
+            logoHeight: logoRect.height,
+            navWidth: navRect.width,
+            navChildrenOverlap: controls.length === 2 && controls[0].right > controls[1].left + 1,
+            navBelowLogo: navRect.top >= logoRect.bottom - 1
+          };
+        }""")
+        assert header_geometry["logoWhiteSpace"] == "nowrap"
+        assert header_geometry["logoWidth"] > 100
+        assert header_geometry["logoHeight"] < 42
+        assert header_geometry["navWidth"] > 0
+        assert not header_geometry["navChildrenOverlap"], header_geometry
+        assert header_geometry["navBelowLogo"], header_geometry
         assert canvas.is_visible() and request.is_visible()
         assert not errors, errors
     finally:

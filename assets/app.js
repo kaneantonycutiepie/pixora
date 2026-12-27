@@ -721,7 +721,7 @@
   wallViewport.addEventListener('pointercancel', finishWallPointer);
   window.addEventListener('resize', () => applyWallCamera());
 
-  canvas.addEventListener('click', selectFromCanvas);
+  wallViewport.addEventListener('click', selectFromCanvas);
   canvas.addEventListener('focus', drawWall);
   canvas.addEventListener('blur', drawWall);
   canvas.addEventListener('keydown', (event) => {

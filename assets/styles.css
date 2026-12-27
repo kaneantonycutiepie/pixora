@@ -935,3 +935,38 @@ h2{
   .game-card h3 { font-size:21px; }
   .game-cell { border-radius:4px; }
 }
+
+
+/* Premium homepage doorway to the dedicated online arcade. */
+.arcade-promo{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 230px;
+  align-items:center;
+  gap:25px;
+  padding:27px 30px;
+  border:1px solid rgba(215,183,122,.27);
+  border-radius:19px;
+  background:radial-gradient(circle at 85% 45%,rgba(215,183,122,.1),transparent 28%),linear-gradient(120deg,rgba(25,26,34,.98),rgba(11,13,19,.98));
+  box-shadow:0 22px 65px rgba(0,0,0,.17);
+}
+.arcade-promo h2{margin:0 0 10px}
+.arcade-promo .section-intro{max-width:640px;margin:0 0 18px}
+.arcade-promo-art{
+  display:flex;
+  min-height:155px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  border:1px solid rgba(215,183,122,.2);
+  border-radius:13px;
+  background:radial-gradient(circle,rgba(215,183,122,.11),transparent 70%),#11131a;
+  color:#dfc18b;
+}
+.arcade-promo-art span{font-size:30px}
+.arcade-promo-art strong{font-family:Georgia,"Times New Roman",serif;font-size:20px;letter-spacing:.22em}
+.arcade-promo-art i{color:#918773;font-size:9px;font-style:normal;letter-spacing:.18em}
+@media(max-width:600px){
+  .arcade-promo{grid-template-columns:1fr;padding:20px;gap:18px}
+  .arcade-promo-art{min-height:105px}
+}

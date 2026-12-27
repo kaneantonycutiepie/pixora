@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="assets/styles.css?v=20261228-chatgpt-tile-clean">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="assets/app.js?v=20261228-chatgpt-tile-clean" defer></script>
+  <script src="assets/app.js?v=20261228-brand-tiles" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -141,6 +141,17 @@
         <blockquote class="founding-quote">“The first friend on the wall.”</blockquote>
         <a class="button button-primary full-width" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT <span aria-hidden="true">↗</span></a>
       </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="adProfileModal" hidden>
+    <section class="dialog ad-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="adProfileTitle" tabindex="-1">
+      <button class="button button-quiet dialog-close" id="adProfileClose" type="button" aria-label="Close advertiser profile">Close</button>
+      <img class="ad-profile-image" id="adProfileImage" alt="Advertiser logo" hidden>
+      <p class="eyebrow">PIXORA · Advertiser tile</p>
+      <h2 id="adProfileTitle">Advertiser</h2>
+      <p class="founding-space-number" id="adProfileSpace"></p>
+      <a class="button button-primary full-width" id="adProfileLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Visit website ↗</a>
     </section>
   </div>
 

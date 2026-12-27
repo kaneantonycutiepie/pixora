@@ -292,7 +292,7 @@
     const score=el('div','stage-score');score.append(el('span','', 'YOU '+s.wins[localIndex()]),el('span','', 'RIVAL '+s.wins[1-localIndex()]));wrap.append(score);
     const target=btn('WAIT FOR THE SIGNAL','reaction-target',()=>{
       if(!room||!room.state||room.state.finished||room.state.results[localIndex()]!==null)return;
-      if(!reactionActive||Date.now()<room.state.cueAt-20){reactionActive=false;act({kind:'false-start'});return;}
+      if(Date.now()<room.state.cueAt-20){reactionActive=false;act({kind:'false-start'});return;}if(!reactionActive){reactionActive=true;reactionStartedAt=performance.now()-Math.max(0,Date.now()-room.state.cueAt);}
       const ms=Math.max(0,Math.round(performance.now()-reactionStartedAt));reactionActive=false;act({kind:'reaction',ms:ms});
     });
     wrap.append(target,el('p','stage-message reaction-local-status','')); 

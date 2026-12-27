@@ -34,15 +34,17 @@ def load_site(page):
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
     js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
+    games_js = (ROOT / "assets/games.js").read_text(encoding="utf-8")
     html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
     html = re.sub(r'<link rel="stylesheet" href="assets/styles.css[^"]*">', f"<style>{css}</style>", html)
     html = re.sub(r'<script src="assets/app.js[^"]*" defer></script>', "", html)
-    page.set_content(html.replace("</body>", f"<script>{js}</script></body>"), wait_until="load")
+    page.set_content(html.replace("</body>", f"<script>{js}</script><script>{games_js}</script></body>"), wait_until="load")
 
 
 def test_static_security_accessibility_and_files():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
+    games_js = (ROOT / "assets/games.js").read_text(encoding="utf-8")
     css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
     match = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', html)
     assert match
@@ -75,6 +77,19 @@ def test_static_security_accessibility_and_files():
     assert "authStatus.hidden = !currentUser" in js
     assert "Signed in successfully. Welcome to ONE WALL." in js
     assert "persistSession: true" in js
+    assert 'href="#explore">Buy spaces</a>' in html
+    assert 'href="#games">Games' in html
+    assert 'id="games"' in html and 'id="games-title"' in html
+    assert "Free for everyone" in html
+    assert "Lifetime Supporter Pass" not in html  # The visible card uses the shorter Lifetime Supporter wording.
+    assert "Support the arcade for $1" in html
+    assert "No recurring billing" in html
+    assert 'id="gamePassButton"' in html and 'disabled' in html
+    assert 'src="assets/games.js?' in html
+    assert "innerHTML" not in games_js and "eval(" not in games_js and "localStorage" not in games_js
+    for game_id in ("pixelBattleBoard", "treasureBoard", "dailyPuzzlePrompt", "territoryBoard", "memoryBoard", "reactionButton"):
+        assert f'id="{game_id}"' in html
+    assert "First to 13 tiles wins" in html and "All core games stay free" in html
 
     assert 'id="founding-dedication"' not in html
     assert 'ChatGPT' in html and 'The first friend on the wall.' in html
@@ -258,5 +273,59 @@ def test_csp_blocks_inline_script(browser):
     try:
         page.set_content('<!doctype html><meta http-equiv="Content-Security-Policy" content="' + match.group(1) + '"><script>window.pixoraInjected = true</script>')
         assert page.evaluate("window.pixoraInjected === undefined")
+    finally:
+        page.close()
+
+
+def test_games_are_free_accessible_and_playable(browser):
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        load_site(page)
+        assert page.locator('a[href="#explore"]').inner_text().startswith("Buy spaces")
+        assert page.locator('a[href="#games"]').is_visible()
+        assert page.locator("#games").is_visible()
+        assert page.locator("#gamePassButton").is_disabled()
+        assert "free" in page.locator("#games").inner_text().lower()
+
+        pixel = page.locator("#pixelBattleBoard button")
+        assert pixel.count() == 25
+        pixel.nth(0).click()
+        pixel.nth(1).click()
+        assert page.locator("#pixelP1Score").inner_text() == "1"
+        assert page.locator("#pixelP2Score").inner_text() == "1"
+        page.locator("#pixelBattleReset").click()
+        assert page.locator("#pixelP1Score").inner_text() == "0"
+        assert page.locator("#pixelBattleBoard button").count() == 25
+
+        treasure = page.locator("#treasureBoard button")
+        assert treasure.count() == 25
+        treasure.nth(0).click()
+        assert page.locator("#treasureTries").inner_text() == "7"
+
+        assert page.locator("#dailyPuzzleOptions button").count() == 3
+        page.locator("#dailyPuzzleOptions button").nth(0).click()
+        assert page.locator("#dailyPuzzleStatus").inner_text() != ""
+
+        territory = page.locator("#territoryBoard button")
+        assert territory.count() == 36
+        territory.nth(1).click()
+        assert page.locator("#territoryP1Score").inner_text() == "2"
+        territory.nth(34).click()
+        assert page.locator("#territoryP2Score").inner_text() == "2"
+        page.locator("#territoryReset").click()
+        assert page.locator("#territoryP1Score").inner_text() == "1"
+
+        memory = page.locator("#memoryBoard button")
+        assert memory.count() == 16
+        memory.nth(0).click()
+        memory.nth(1).click()
+        page.wait_for_timeout(800)
+        assert "turns" in page.locator("#memoryStatus").inner_text()
+
+        assert page.locator("#reactionButton").is_visible()
+        assert page.locator("#reactionLight").is_visible()
+        assert not errors, errors
     finally:
         page.close()

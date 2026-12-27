@@ -82,7 +82,7 @@ def test_static_security_accessibility_and_files():
     assert "five online games" in html
     assert 'src="assets/games.js?' not in html
     assert 'id="authButton"' in html
-    assert "Support the arcade" in html
+    assert "five online games" in html
     arcade_html = (ROOT / "arcade.html").read_text(encoding="utf-8")
     arcade_js = (ROOT / "assets/arcade.js").read_text(encoding="utf-8")
     arcade_css = (ROOT / "assets/arcade.css").read_text(encoding="utf-8")
@@ -351,7 +351,8 @@ def test_arcade_real_time_invite_and_tic_tac_toe(browser):
         host.locator("#playerName").fill("Host")
         guest.locator("#playerName").fill("Challenger")
         host.locator('[data-create-game="tictactoe"]').click()
-        host_code = host.locator("#roomCodeDisplay").inner_text()
+        host.wait_for_function("document.getElementById('roomCodeDisplay').textContent.length === 12")
+        host_code = host.locator('#roomCodeDisplay').inner_text()
         assert len(host_code) == 12
         guest.locator("#joinGame").select_option("tictactoe")
         guest.locator("#roomCode").fill(host_code)

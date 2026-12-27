@@ -36,7 +36,7 @@ def load_site(page):
     js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
     html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
     html = html.replace('<link rel="stylesheet" href="assets/styles.css">', f"<style>{css}</style>")
-    html = html.replace('<script src="assets/app.js?v=20261228-full-count-fix" defer></script>', "")
+    html = html.replace('<script src="assets/app.js?v=20261228-chatgpt-dedication" defer></script>', "")
     page.set_content(html.replace("</body>", f"<script>{js}</script></body>"), wait_until="load")
 
 
@@ -58,6 +58,10 @@ def test_static_security_accessibility_and_files():
     assert ".select('space_number', { count: 'exact', head: true })" in js
     assert ".eq('status', 'available')" in js
     assert "The grid previews spaces 1–10,000" in js
+    assert ".neq('space_number', 1)" in js
+    assert "PX-000001 is PIXORA’s honorary ChatGPT founding dedication." in js
+    assert 'id="foundingModal"' in html and 'id="foundingTileOpen"' in html
+    assert 'ChatGPT' in html and 'The first friend on the wall.' in html
     for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
 
@@ -85,6 +89,16 @@ def test_browser_100_selections_and_edge_validation(browser):
             else:
                 assert page.locator("#spaceId").inner_text() == last
         canvas = page.locator("#wallCanvas")
+        canvas.evaluate("el => { const r=el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+1,clientY:r.top+1})); }")
+        assert page.locator("#foundingModal").is_visible()
+        assert page.locator("#foundingTitle").inner_text() == "ChatGPT"
+        assert "The first friend on the wall." in page.locator("#foundingModal").inner_text()
+        page.keyboard.press("Escape")
+        assert page.locator("#foundingModal").is_hidden()
+        page.locator("#foundingTileOpen").click()
+        assert page.locator("#foundingModal").is_visible()
+        page.locator("#foundingClose").click()
+        assert page.locator("#foundingModal").is_hidden()
         canvas.evaluate("el => { const r=el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.right-1,clientY:r.bottom-1})); }")
         assert page.locator("#spaceId").inner_text() == "PX-010000"
         canvas.focus()
@@ -93,6 +107,8 @@ def test_browser_100_selections_and_edge_validation(browser):
         assert page.locator("#spaceId").inner_text() == "PX-009900"
         page.locator("#spaceNumber").fill("1")
         submit.click()
+        assert page.locator("#foundingModal").is_visible()
+        page.keyboard.press("Escape")
         request = page.locator("#requestSpace")
         request.click()
         assert page.locator("#requestModal .dialog").get_attribute("aria-modal") == "true"

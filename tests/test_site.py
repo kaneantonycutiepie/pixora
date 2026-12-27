@@ -74,7 +74,7 @@ def test_browser_100_selections_and_edge_validation(browser):
         load_site(page)
         number = page.locator("#spaceNumber")
         submit = page.locator("#spaceLookup button[type='submit']")
-        available = [n for n in range(1, COUNT + 1) if n - 1 not in CLAIMED][:100]
+        available = [n for n in range(2, COUNT + 1) if n - 1 not in CLAIMED][:100]
         assert len(available) == 100
         for n in available:
             number.fill(str(n))

@@ -80,8 +80,8 @@ def test_static_security_accessibility_and_files():
     assert 'href="#explore">Buy spaces</a>' in html
     assert 'href="#games">Games' in html
     assert 'id="games"' in html and 'id="games-title"' in html
-    assert "Free for everyone" in html
-    assert "Lifetime Supporter Pass" not in html  # The visible card uses the shorter Lifetime Supporter wording.
+    assert "Every core game is free" in html
+    assert "Lifetime Supporter Pass" in html
     assert "Support the arcade for $1" in html
     assert "No recurring billing" in html
     assert 'id="gamePassButton"' in html and 'disabled' in html
@@ -97,7 +97,7 @@ def test_static_security_accessibility_and_files():
     assert 'ONE <span>WALL</span>' in html
     assert 'PIXORA' not in html
     assert "border-radius:0;cursor:crosshair" in css
-    for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
+    for path in ("index.html", "assets/app.js", "assets/games.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
         assert (ROOT / path).is_file(), path
 
 

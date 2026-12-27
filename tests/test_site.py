@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SIZE = 100
+COUNT = SIZE * SIZE
+CLAIMED = {(i * 7919 + 173) % COUNT for i in range(360)}
+
+
+@pytest.fixture(scope="session")
+def browser():
+    pw = sync_playwright().start()
+    options = {"headless": True, "args": ["--no-sandbox", "--disable-dev-shm-usage"]}
+    if os.getenv("CHROMIUM_PATH"):
+        options["executable_path"] = os.environ["CHROMIUM_PATH"]
+    elif Path("/usr/bin/chromium").exists():
+        options["executable_path"] = "/usr/bin/chromium"
+    instance = pw.chromium.launch(**options)
+    yield instance
+    instance.close()
+    pw.stop()
+
+
+def load_site(page):
+    if os.getenv("PIXORA_TEST_URL"):
+        page.goto(os.environ["PIXORA_TEST_URL"], wait_until="networkidle")
+        return
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
+    js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
+    html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\s*', "", html)
+    html = html.replace('<link rel="stylesheet" href="assets/styles.css">', f"<style>{css}</style>")
+    html = html.replace('<script src="assets/app.js" defer></script>', "")
+    page.set_content(html.replace("</body>", f"<script>{js}</script></body>"), wait_until="load")
+
+
+def test_static_security_accessibility_and_files():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "assets/app.js").read_text(encoding="utf-8")
+    css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
+    match = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', html)
+    assert match
+    for rule in ("default-src 'self'", "script-src 'self'", "style-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"):
+        assert rule in match.group(1)
+    assert '<main id="main">' in html and 'href="#main"' in html
+    assert 'aria-describedby="lookupHelp"' in html
+    assert all(f'<label for="{field}">' in html for field in ("brandName", "contactEmail", "destinationUrl"))
+    assert not re.search(r'\son(?:click|error|load|mouseover)\s*=', html, re.I)
+    assert 'style="' not in html and "innerHTML" not in js and "eval(" not in js
+    assert "localStorage" not in js and "document.cookie" not in js
+    assert "Math.min(SAMPLE_SIZE - 1" in js and "prefers-reduced-motion" in css
+    for path in ("index.html", "assets/app.js", "assets/styles.css", "tests/test_site.py", ".github/workflows/pages.yml", "SECURITY.md"):
+        assert (ROOT / path).is_file(), path
+
+
+def test_browser_100_selections_and_edge_validation(browser):
+    page = browser.new_page(viewport={"width": 1365, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        load_site(page)
+        number = page.locator("#spaceNumber")
+        submit = page.locator("#spaceLookup button[type='submit']")
+        available = [n for n in range(1, COUNT + 1) if n - 1 not in CLAIMED][:100]
+        assert len(available) == 100
+        for n in available:
+            number.fill(str(n))
+            submit.click()
+            assert page.locator("#spaceId").inner_text() == f"PX-{n:06d}"
+        last = page.locator("#spaceId").inner_text()
+        for invalid in ("1.5", "0", "10001", "174"):
+            number.fill(invalid)
+            submit.click()
+            if invalid != "174":
+                assert number.get_attribute("aria-invalid") == "true"
+            else:
+                assert page.locator("#spaceId").inner_text() == last
+        canvas = page.locator("#wallCanvas")
+        canvas.evaluate("el => { const r=el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.right-1,clientY:r.bottom-1})); }")
+        assert page.locator("#spaceId").inner_text() == "PX-010000"
+        canvas.focus()
+        page.keyboard.press("ArrowUp")
+        page.keyboard.press("Enter")
+        assert page.locator("#spaceId").inner_text() == "PX-009900"
+        page.locator("#spaceNumber").fill("1")
+        submit.click()
+        request = page.locator("#requestSpace")
+        request.click()
+        assert page.locator(".dialog").get_attribute("aria-modal") == "true"
+        assert page.locator("#requestForm input").evaluate_all("els => els.map(el => el.labels.length)") == [1, 1, 1]
+        page.locator("#brandName").fill('<img src=x onerror="alert(1)">')
+        page.locator("#contactEmail").fill("test@example.com")
+        page.locator("#destinationUrl").fill("https://example.com")
+        page.locator("#requestForm button[type='submit']").click()
+        assert page.locator("#requestModal").is_hidden()
+        assert page.locator("img[src='x']").count() == 0
+        assert request.evaluate("el => document.activeElement === el")
+        request.click()
+        page.locator("#brandName").fill("Example")
+        page.locator("#contactEmail").fill("test@example.com")
+        page.locator("#destinationUrl").fill("javascript:alert(1)")
+        page.locator("#requestForm button[type='submit']").click()
+        assert page.locator("#requestModal").is_visible()
+        assert page.locator("#destinationUrl").evaluate("el => !el.validity.valid")
+        page.keyboard.press("Escape")
+        assert page.locator("#requestModal").is_hidden()
+        assert request.evaluate("el => document.activeElement === el")
+        assert page.locator("#toast").evaluate("el => getComputedStyle(el).pointerEvents") == "none"
+        page.set_viewport_size({"width": 390, "height": 844})
+        dims = page.evaluate("({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth})")
+        assert dims["s"] <= dims["w"]
+        assert canvas.is_visible() and request.is_visible()
+        assert not errors, errors
+    finally:
+        page.close()
+
+
+def test_csp_blocks_inline_script(browser):
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    match = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', html)
+    assert match
+    page = browser.new_page()
+    try:
+        page.set_content('<!doctype html><meta http-equiv="Content-Security-Policy" content="' + match.group(1) + '"><script>window.pixoraInjected = true</script>')
+        assert page.evaluate("window.pixoraInjected === undefined")
+    finally:
+        page.close()

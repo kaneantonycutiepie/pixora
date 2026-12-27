@@ -81,3 +81,7 @@ h2{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.04em;margin:8
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:52px}.explorer-layout{grid-template-columns:1fr}.stats,.feature-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.stats,.feature-grid,.faq-grid{grid-template-columns:1fr}.site-header{height:64px}.wall-panel,.selection-panel{padding:13px}.wall-heading{font-size:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.auth-toggle{margin-top:12px}
+.auth-toggle:disabled,.button:disabled{opacity:.55;cursor:not-allowed}
+#authMessage{display:block;min-height:20px;margin-top:10px}

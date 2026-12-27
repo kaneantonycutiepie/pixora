@@ -356,7 +356,7 @@ def test_arcade_real_time_invite_and_tic_tac_toe(browser):
         assert len(host_code) == 12
         guest.locator("#joinGame").select_option("tictactoe")
         guest.locator("#roomCode").fill(host_code)
-        guest.locator("#joinRoomForm button[type='submit"]').click()
+        guest.locator('#joinRoomForm button[type="submit"]').click()
         host.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell').length === 9")
         guest.wait_for_function("document.querySelectorAll('#gameStage .ttt-cell').length === 9")
         host.locator(".ttt-cell").nth(0).click()
